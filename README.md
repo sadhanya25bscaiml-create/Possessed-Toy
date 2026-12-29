@@ -2,7 +2,7 @@
 
 A small, self-contained 2D horror game made with HTML, CSS, and vanilla JavaScript. No build step or package installation is required.
 
-The canvas renders a haunted nursery with aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit door. It uses a fixed-step 60 Hz game loop with interpolated motion and high-DPI canvas scaling.
+The canvas renders a four-room haunted house with connected doorways, aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit. The player is blocked by room walls, while the toy follows routes through the passages. It uses a fixed-step 60 Hz game loop with interpolated motion and high-DPI canvas scaling.
 
 ## Play
 
@@ -15,7 +15,7 @@ Open `index.html` in a modern browser. For the best experience, turn on your sou
 - **M** — return to the menu while paused or after a win/loss
 - **Restart** — reset the game at any time
 
-Find all three music-box pieces to unlock the nursery door, then reach the exit. Keep the possessed doll in your flashlight beam to stop it from moving; if it catches you, the game is over.
+Find all three music-box pieces to unlock the exit, then escape through the connected rooms. Keep the possessed doll in your flashlight beam to stop it from moving; if it catches you, the game is over.
 
 The game uses explicit `MENU`, `PLAYING`, `PAUSED`, `WIN`, and `LOSE` states. The title, pause, and end screens follow the active state.
 

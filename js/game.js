@@ -18,6 +18,23 @@
   dollImage.src = "images/possessed-toy.svg";
 
   const ROOM = { left: 76, top: 63, right: 884, bottom: 542 };
+  const DIVIDER = { x: 480, y: 302, thickness: 12, passageHalfWidth: 36 };
+  const PLAYER_RADIUS = 11;
+  const DOLL_RADIUS = 10;
+  const VERTICAL_PASSAGES = [180, 424];
+  const HORIZONTAL_PASSAGES = [270, 690];
+  const ROOM_NAMES = {
+    NW: "THE NURSERY",
+    NE: "THE DOLL ROOM",
+    SW: "THE PLAYROOM",
+    SE: "MOTHER'S ROOM"
+  };
+  const ROOM_LINKS = [
+    { a: "NW", b: "NE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[0] },
+    { a: "SW", b: "SE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[1] },
+    { a: "NW", b: "SW", axis: "horizontal", x: HORIZONTAL_PASSAGES[0], y: DIVIDER.y },
+    { a: "NE", b: "SE", axis: "horizontal", x: HORIZONTAL_PASSAGES[1], y: DIVIDER.y }
+  ];
   const FIXED_STEP = 1 / 60;
   const GAME_STATE = Object.freeze({
     MENU: "MENU",
@@ -37,19 +54,21 @@
   const fragments = [
     { x: 194, y: 172, collected: false },
     { x: 760, y: 178, collected: false },
-    { x: 500, y: 467, collected: false }
+    { x: 600, y: 460, collected: false }
   ];
   const furniture = [
     { x: 112, y: 108, w: 118, h: 61, color: "#392d30" },
     { x: 729, y: 106, w: 108, h: 67, color: "#403034" },
     { x: 126, y: 392, w: 136, h: 96, color: "#29292e" },
     { x: 700, y: 386, w: 135, h: 105, color: "#382b31" },
-    { x: 372, y: 373, w: 220, h: 112, color: "#382a2d" }
+    { x: 282, y: 386, w: 146, h: 82, color: "#382a2d" }
   ];
-  let player = { x: 474, y: 284, angle: -Math.PI / 2, speed: 0 };
-  let doll = { x: 500, y: 165, angle: Math.PI / 2 };
+  let player = { x: 250, y: 220, angle: -Math.PI / 2, speed: 0 };
+  let doll = { x: 810, y: 345, angle: Math.PI / 2 };
   let previousPlayer = { ...player };
   let previousDoll = { ...doll };
+  let currentPlayerRoom = "NW";
+  let currentDollRoom = "SE";
   let gameState = GAME_STATE.MENU;
   let flashlight = true;
   let exposure = 0;
@@ -191,10 +210,12 @@
 
   function startGame() {
     fragments.forEach(fragment => { fragment.collected = false; });
-    player = { x: 474, y: 284, angle: -Math.PI / 2, speed: 0 };
-    doll = { x: 500, y: 165, angle: Math.PI / 2 };
+    player = { x: 250, y: 220, angle: -Math.PI / 2, speed: 0 };
+    doll = { x: 810, y: 345, angle: Math.PI / 2 };
     previousPlayer = { ...player };
     previousDoll = { ...doll };
+    currentPlayerRoom = "NW";
+    currentDollRoom = "SE";
     flashlight = true;
     exposure = 0;
     elapsed = 0;
@@ -204,6 +225,8 @@
     shake = 0;
     keys.clear();
     setGameState(GAME_STATE.PLAYING);
+    canvasWrap.dataset.playerRoom = currentPlayerRoom;
+    canvasWrap.dataset.dollRoom = currentDollRoom;
     canvas.focus({ preventScroll: true });
     updateHud();
     showToast("SHE CAN HEAR YOU.");
@@ -248,6 +271,73 @@
     return Math.abs(difference) < 0.42;
   }
 
+  function roomAt(x, y) {
+    const west = x < DIVIDER.x;
+    const north = y < DIVIDER.y;
+    return north ? (west ? "NW" : "NE") : (west ? "SW" : "SE");
+  }
+
+  function routeBetweenRooms(start, destination) {
+    if (start === destination) return [];
+    const queue = [{ room: start, route: [] }];
+    const visited = new Set([start]);
+    for (let index = 0; index < queue.length; index++) {
+      const current = queue[index];
+      for (const link of ROOM_LINKS) {
+        const nextRoom = link.a === current.room ? link.b : link.b === current.room ? link.a : null;
+        if (!nextRoom || visited.has(nextRoom)) continue;
+        const route = [...current.route, { link, nextRoom }];
+        if (nextRoom === destination) return route;
+        visited.add(nextRoom);
+        queue.push({ room: nextRoom, route });
+      }
+    }
+    return [];
+  }
+
+  function doorwayTarget(link, nextRoom) {
+    const offset = 28;
+    if (link.axis === "vertical") {
+      const east = nextRoom === "NE" || nextRoom === "SE";
+      return { x: link.x + (east ? offset : -offset), y: link.y };
+    }
+    const south = nextRoom === "SW" || nextRoom === "SE";
+    return { x: link.x, y: link.y + (south ? offset : -offset) };
+  }
+
+  function canOccupy(x, y, radius) {
+    if (x < ROOM.left + radius + 2 || x > ROOM.right - radius - 2 ||
+        y < ROOM.top + radius - 1 || y > ROOM.bottom - radius - 2) return false;
+
+    const wallHalf = DIVIDER.thickness / 2;
+    const overlapsVerticalWall = x + radius > DIVIDER.x - wallHalf && x - radius < DIVIDER.x + wallHalf;
+    if (overlapsVerticalWall) {
+      const verticalDoors = fragments.every(fragment => fragment.collected)
+        ? [...VERTICAL_PASSAGES, ROOM.top + 28]
+        : VERTICAL_PASSAGES;
+      const alignedWithDoor = verticalDoors.some(doorY =>
+        Math.abs(y - doorY) <= DIVIDER.passageHalfWidth - radius
+      );
+      if (!alignedWithDoor) return false;
+    }
+
+    const overlapsHorizontalWall = y + radius > DIVIDER.y - wallHalf && y - radius < DIVIDER.y + wallHalf;
+    if (overlapsHorizontalWall) {
+      const alignedWithDoor = HORIZONTAL_PASSAGES.some(doorX =>
+        Math.abs(x - doorX) <= DIVIDER.passageHalfWidth - radius
+      );
+      if (!alignedWithDoor) return false;
+    }
+    return true;
+  }
+
+  function moveEntity(entity, deltaX, deltaY, radius) {
+    const nextX = entity.x + deltaX;
+    if (canOccupy(nextX, entity.y, radius)) entity.x = nextX;
+    const nextY = entity.y + deltaY;
+    if (canOccupy(entity.x, nextY, radius)) entity.y = nextY;
+  }
+
   function update(delta) {
     elapsed += delta;
     const moveX = (keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0);
@@ -256,12 +346,17 @@
     if (length > 0) {
       const normalizedX = moveX / length;
       const normalizedY = moveY / length;
-      player.x = Math.max(ROOM.left + 17, Math.min(ROOM.right - 17, player.x + normalizedX * 155 * delta));
-      player.y = Math.max(ROOM.top + 17, Math.min(ROOM.bottom - 17, player.y + normalizedY * 155 * delta));
+      moveEntity(player, normalizedX * 155 * delta, normalizedY * 155 * delta, PLAYER_RADIUS);
       player.angle = Math.atan2(normalizedY, normalizedX);
       player.speed = 1;
     } else {
       player.speed = 0;
+    }
+    const playerRoom = roomAt(player.x, player.y);
+    if (playerRoom !== currentPlayerRoom) {
+      currentPlayerRoom = playerRoom;
+      canvasWrap.dataset.playerRoom = playerRoom;
+      showToast(`ENTERED ${ROOM_NAMES[playerRoom]}.`);
     }
 
     const collectedCount = fragments.filter(fragment => fragment.collected).length;
@@ -283,26 +378,52 @@
     const dx = player.x - doll.x;
     const dy = player.y - doll.y;
     const distance = Math.hypot(dx, dy);
-    doll.angle = Math.atan2(dy, dx);
-    const frozen = flashlight && distance < 320 && isLit(doll.x, doll.y);
+    const dollRoom = roomAt(doll.x, doll.y);
+    const sameRoom = dollRoom === playerRoom;
+    const frozen = flashlight && sameRoom && distance < 320 && isLit(doll.x, doll.y);
     if (!frozen) {
       const pursuitSpeed = collectedCount === fragments.length ? 58 : 39;
-      doll.x += (dx / Math.max(distance, 1)) * pursuitSpeed * delta;
-      doll.y += (dy / Math.max(distance, 1)) * pursuitSpeed * delta;
+      let target = player;
+      if (dollRoom !== playerRoom) {
+        const route = routeBetweenRooms(dollRoom, playerRoom);
+        if (route.length) {
+          const { link, nextRoom } = route[0];
+          target = doorwayTarget(link, nextRoom);
+          const alignmentTolerance = DIVIDER.passageHalfWidth - DOLL_RADIUS - 2;
+          if (link.axis === "vertical" && Math.abs(doll.y - link.y) > alignmentTolerance) {
+            target = { x: doll.x, y: link.y };
+          } else if (link.axis === "horizontal" && Math.abs(doll.x - link.x) > alignmentTolerance) {
+            target = { x: link.x, y: doll.y };
+          }
+        }
+      }
+      const targetX = target.x - doll.x;
+      const targetY = target.y - doll.y;
+      const targetDistance = Math.hypot(targetX, targetY);
+      const step = Math.min(pursuitSpeed * delta, targetDistance);
+      if (targetDistance > 0) {
+        doll.angle = Math.atan2(targetY, targetX);
+        moveEntity(doll, targetX / targetDistance * step, targetY / targetDistance * step, DOLL_RADIUS);
+      }
+    }
+    const updatedDollRoom = roomAt(doll.x, doll.y);
+    if (updatedDollRoom !== currentDollRoom) {
+      currentDollRoom = updatedDollRoom;
+      canvasWrap.dataset.dollRoom = currentDollRoom;
     }
 
-    if (distance < 52 && !frozen) exposure += delta;
+    if (sameRoom && distance < 52 && !frozen) exposure += delta;
     else exposure = Math.max(0, exposure - delta * 1.6);
     if (exposure > 3.1) {
       finishGame(false);
       return;
     }
 
-    if (distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
+    if (sameRoom && distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
       playTone(48, 0.17, "sine", Math.max(0.018, 0.11 - distance / 2400));
       lastHeartbeat = elapsed;
     }
-    if (distance < 125) shake = Math.min(3, shake + delta * 3);
+    if (sameRoom && distance < 125) shake = Math.min(3, shake + delta * 3);
     else shake = Math.max(0, shake - delta * 2);
     if (Math.floor(elapsed / 8) !== Math.floor((elapsed - delta) / 8)) updateHud();
   }
@@ -361,20 +482,104 @@
     ctx.restore();
   }
 
-  function drawRug() {
+  function drawRug(x, y, width, height) {
     ctx.fillStyle = "#161114";
-    roundedRect(313, 298, 334, 190, 9);
+    roundedRect(x, y, width, height, 8);
     ctx.fill();
     ctx.strokeStyle = "#76525b";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.strokeStyle = "#9a71784a";
     ctx.lineWidth = 1;
-    ctx.strokeRect(325, 310, 310, 166);
-    for (let stripe = 0; stripe < 8; stripe++) {
+    ctx.strokeRect(x + 9, y + 9, width - 18, height - 18);
+    for (let stripe = 0; stripe < Math.floor(width / 24); stripe++) {
       ctx.fillStyle = stripe % 2 ? "#a2767b" : "#67424a";
-      ctx.fillRect(329 + stripe * 39, 304, 18, 3);
+      ctx.fillRect(x + 8 + stripe * 24, y + 4, 12, 3);
     }
+  }
+
+  function drawWallSegment(x1, y1, x2, y2) {
+    ctx.lineCap = "square";
+    ctx.beginPath();
+    ctx.strokeStyle = "#080709";
+    ctx.lineWidth = 19;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = "#463238";
+    ctx.lineWidth = 13;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = "#92747a66";
+    ctx.lineWidth = 2;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+  }
+
+  function drawPassage(x, y, vertical) {
+    ctx.fillStyle = "#0b090c";
+    if (vertical) ctx.fillRect(x - 8, y - 31, 16, 62);
+    else ctx.fillRect(x - 31, y - 8, 62, 16);
+
+    const portal = ctx.createLinearGradient(vertical ? x - 8 : x, vertical ? y : y - 8, vertical ? x + 8 : x, vertical ? y : y + 8);
+    portal.addColorStop(0, "#191116");
+    portal.addColorStop(0.5, "#331820");
+    portal.addColorStop(1, "#100d12");
+    ctx.fillStyle = portal;
+    if (vertical) ctx.fillRect(x - 6, y - 29, 12, 58);
+    else ctx.fillRect(x - 29, y - 6, 58, 12);
+
+    ctx.strokeStyle = "#9a737b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (vertical) {
+      ctx.moveTo(x - 12, y - 34);
+      ctx.lineTo(x - 12, y + 34);
+      ctx.moveTo(x + 12, y - 34);
+      ctx.lineTo(x + 12, y + 34);
+      ctx.moveTo(x - 14, y - 34);
+      ctx.lineTo(x + 14, y - 34);
+      ctx.moveTo(x - 14, y + 34);
+      ctx.lineTo(x + 14, y + 34);
+    } else {
+      ctx.moveTo(x - 34, y - 12);
+      ctx.lineTo(x + 34, y - 12);
+      ctx.moveTo(x - 34, y + 12);
+      ctx.lineTo(x + 34, y + 12);
+      ctx.moveTo(x - 34, y - 14);
+      ctx.lineTo(x - 34, y + 14);
+      ctx.moveTo(x + 34, y - 14);
+      ctx.lineTo(x + 34, y + 14);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "#51343b";
+    ctx.strokeStyle = "#a17d7d";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (vertical) {
+      ctx.moveTo(x - 7, y - 28);
+      ctx.lineTo(x - 22, y - 19);
+      ctx.lineTo(x - 22, y + 19);
+      ctx.lineTo(x - 7, y + 28);
+    } else {
+      ctx.moveTo(x - 28, y - 7);
+      ctx.lineTo(x - 19, y - 22);
+      ctx.lineTo(x + 19, y - 22);
+      ctx.lineTo(x + 28, y - 7);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#c3a08a";
+    ctx.beginPath();
+    ctx.arc(vertical ? x - 12 : x + 19, vertical ? y : y - 12, 1.8, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function drawRoom() {
@@ -427,6 +632,18 @@
       }
     }
     ctx.restore();
+    ctx.fillStyle = "#7b35400b";
+    ctx.fillRect(ROOM.left + 12, ROOM.top + 12, DIVIDER.x - ROOM.left - 12, DIVIDER.y - ROOM.top - 12);
+    ctx.fillStyle = "#64717d09";
+    ctx.fillRect(DIVIDER.x, ROOM.top + 12, ROOM.right - DIVIDER.x - 12, DIVIDER.y - ROOM.top - 12);
+    ctx.fillStyle = "#6970780a";
+    ctx.fillRect(ROOM.left + 12, DIVIDER.y, DIVIDER.x - ROOM.left - 12, ROOM.bottom - DIVIDER.y - 12);
+    ctx.fillStyle = "#7b35400b";
+    ctx.fillRect(DIVIDER.x, DIVIDER.y, ROOM.right - DIVIDER.x - 12, ROOM.bottom - DIVIDER.y - 12);
+    drawRug(271, 181, 151, 83);
+    drawRug(538, 181, 151, 83);
+    drawRug(271, 412, 151, 83);
+    drawRug(538, 412, 151, 83);
 
     ctx.fillStyle = "#21191d";
     ctx.fillRect(ROOM.left + 8, ROOM.top + 8, ROOM.right - ROOM.left - 16, 38);
@@ -466,9 +683,23 @@
     ctx.lineTo(ROOM.right - 13, ROOM.bottom - 31);
     ctx.stroke();
 
+    const verticalSegments = [
+      [ROOM.top + 8, VERTICAL_PASSAGES[0] - DIVIDER.passageHalfWidth],
+      [VERTICAL_PASSAGES[0] + DIVIDER.passageHalfWidth, VERTICAL_PASSAGES[1] - DIVIDER.passageHalfWidth],
+      [VERTICAL_PASSAGES[1] + DIVIDER.passageHalfWidth, ROOM.bottom - 8]
+    ];
+    verticalSegments.forEach(([start, end]) => drawWallSegment(DIVIDER.x, start, DIVIDER.x, end));
+    const horizontalSegments = [
+      [ROOM.left + 8, HORIZONTAL_PASSAGES[0] - DIVIDER.passageHalfWidth],
+      [HORIZONTAL_PASSAGES[0] + DIVIDER.passageHalfWidth, HORIZONTAL_PASSAGES[1] - DIVIDER.passageHalfWidth],
+      [HORIZONTAL_PASSAGES[1] + DIVIDER.passageHalfWidth, ROOM.right - 8]
+    ];
+    horizontalSegments.forEach(([start, end]) => drawWallSegment(start, DIVIDER.y, end, DIVIDER.y));
+    VERTICAL_PASSAGES.forEach(y => drawPassage(DIVIDER.x, y, true));
+    HORIZONTAL_PASSAGES.forEach(x => drawPassage(x, DIVIDER.y, false));
+
     drawWindow(275, ROOM.top + 12, 109, 27);
     drawWindow(576, ROOM.top + 12, 109, 27);
-    drawRug();
 
     const doorOpen = fragments.every(fragment => fragment.collected);
     ctx.fillStyle = "#09080a";
@@ -616,8 +847,10 @@
 
     ctx.fillStyle = "#aa8d90";
     ctx.font = "9px monospace";
-    ctx.fillText("MAMA'S ROOM", 107, 225);
-    ctx.fillText("SHE USED TO SING", 697, 224);
+    ctx.fillText("THE NURSERY", 105, 257);
+    ctx.fillText("THE DOLL ROOM", 691, 257);
+    ctx.fillText("THE PLAYROOM", 105, 351);
+    ctx.fillText("MOTHER'S ROOM", 691, 351);
     ctx.fillStyle = "#4b353b";
     ctx.beginPath();
     ctx.arc(341, 182, 23, 0, Math.PI * 2);
@@ -763,7 +996,8 @@
     drawRoom();
     fragments.forEach(drawFragment);
     const distance = Math.hypot(renderDoll.x - renderPlayer.x, renderDoll.y - renderPlayer.y);
-    if (distance < 290 || !flashlight) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true);
+    const visibleDoll = roomAt(renderDoll.x, renderDoll.y) === roomAt(renderPlayer.x, renderPlayer.y);
+    if (visibleDoll && (distance < 290 || !flashlight)) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true);
     drawCharacter(renderPlayer.x, renderPlayer.y, renderPlayer.angle, false);
     drawDarkness(renderPlayer);
     ctx.restore();
