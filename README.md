@@ -15,9 +15,7 @@ Open `index.html` in a modern browser. For the best experience, turn on your sou
 - **M** — return to the menu while paused or after a win/loss
 - **Restart** — reset the game at any time
 
-Watch the highlighted tracker cell and room name to identify the toy's location. Enter its room for 100 points; three distinct correct tracks complete Level 1. Correct and incorrect room entries show animated feedback. The victory screen's Continue button opens a Level 2 coming-soon screen. Press **F** to freeze the toy in the flashlight beam. Player and toy collide with room walls, furniture, and one another.
-
-Enter the room currently occupied by the toy to earn 100 tracking points. Points are awarded once per toy visit, and the total appears in the HUD.
+Watch the highlighted tracker cell and room name to identify the toy's location. Enter its room for 100 points, once per distinct toy visit. Three correct tracks (300 points) complete Level 1. Correct and incorrect room entries show animated feedback, and the victory screen's Continue button opens a Level 2 coming-soon screen. Press **F** to freeze the toy in the flashlight beam. Player and toy collide with room walls, furniture, and one another.
 
 The game uses explicit `MENU`, `PLAYING`, `PAUSED`, `WIN`, and `LOSE` states. The title, pause, and end screens follow the active state.
 
