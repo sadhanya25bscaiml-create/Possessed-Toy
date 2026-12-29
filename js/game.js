@@ -6,6 +6,7 @@
   const WIDTH = 960;
   const HEIGHT = 600;
   const LEVEL_NUMBER = 1;
+  const LEVEL1_REQUIRED_TRACKS = 3;
   const TRAINING_MODE = true;
   const titleScreen = document.getElementById("title-screen");
   const tutorialStepLabel = document.getElementById("tutorial-step-label");
@@ -15,9 +16,18 @@
   const tutorialBackButton = document.getElementById("tutorial-back");
   const startButton = document.getElementById("start-button");
   const endScreen = document.getElementById("end-screen");
+  const endStamp = document.getElementById("end-stamp");
+  const endOverline = document.getElementById("end-overline");
+  const endTitle = document.getElementById("end-title");
+  const endCopy = document.getElementById("end-copy");
+  const endControlsNote = document.getElementById("end-controls-note");
+  const continueButton = document.getElementById("continue-button");
+  const returnTrainingButton = document.getElementById("return-training-button");
+  const replayButton = document.getElementById("replay-button");
   const pausedScreen = document.getElementById("paused-screen");
   const canvasWrap = document.querySelector(".canvas-wrap");
   const fragmentCount = document.getElementById("fragment-count");
+  const progressLabel = document.getElementById("progress-label");
   const statusText = document.getElementById("status-text");
   const flashlightStatus = document.getElementById("flashlight-status");
   const objectiveText = document.getElementById("objective-text");
@@ -74,6 +84,12 @@
       { room: "NE", x: 790, y: 240 }
     ]
   ];
+  const TOY_TRAINING_ROUTE = [
+    { room: "SE", x: 690, y: 330 },
+    { room: "NE", x: 510, y: 274 },
+    { room: "NW", x: 450, y: 208 },
+    { room: "SW", x: 270, y: 330 }
+  ];
   const TUTORIAL_STEPS = [
     {
       label: "STEP 1 OF 3 · MOVE",
@@ -92,8 +108,8 @@
     {
       label: "STEP 3 OF 3 · TRACK",
       title: "Enter her\ncurrent room.",
-      desktopCopy: "Follow the highlighted room, then move there. Correct: +100 points once per visit. Wrong room: feedback reveals her location.",
-      mobileCopy: "Enter her room for +100. Wrong room? See her location.",
+      desktopCopy: "Enter the highlighted room for 100 points. Three correct visits complete Level 1; wrong rooms reveal her location.",
+      mobileCopy: "3 tracks to win; +100 each. Wrong? Check her room.",
       button: "START LEVEL 1"
     }
   ];
@@ -139,6 +155,7 @@
   let currentDollRoom = "SE";
   let dollRoomVisit = 0;
   let lastScoredDollVisit = -1;
+  let correctTrackCount = 0;
   let score = 0;
   let dollMode = TOY_MODE.PATROL;
   let patrolPatternIndex = 0;
@@ -261,6 +278,23 @@
     renderTutorialStep();
   }
 
+  function showNextLevel() {
+    endStamp.textContent = "NEXT CHAPTER";
+    endOverline.textContent = "LEVEL 2";
+    endTitle.textContent = "Coming soon.";
+    endCopy.textContent = "You completed Level 1. More rooms and tracking challenges are on the way.";
+    endControlsNote.innerHTML = "<span>RETURN</span> TO TRAINING";
+    continueButton.hidden = true;
+    returnTrainingButton.hidden = false;
+  }
+
+  function returnToTraining() {
+    keys.clear();
+    tutorialStep = 0;
+    renderTutorialStep();
+    setGameState(GAME_STATE.MENU);
+  }
+
   function setGameState(nextState) {
     if (!STATE_TRANSITIONS[gameState].has(nextState)) {
       throw new Error(`Invalid game state transition: ${gameState} -> ${nextState}`);
@@ -275,12 +309,26 @@
 
     if (finished) {
       const victory = gameState === GAME_STATE.WIN;
-      document.getElementById("end-stamp").textContent = victory ? "CASE CLOSED" : "CASE FILE · 001";
-      document.getElementById("end-overline").textContent = victory ? "YOU MADE IT OUT." : "SHE FOUND YOU.";
-      document.getElementById("end-title").innerHTML = victory ? "The song<br>is over." : "Don't<br>look back.";
-      document.getElementById("end-copy").textContent = victory
-        ? "Some things should stay asleep."
-        : "Some toys don't like being left behind.";
+      const levelVictory = TRAINING_MODE && victory;
+      continueButton.hidden = !levelVictory;
+      returnTrainingButton.hidden = true;
+      replayButton.hidden = levelVictory;
+      endControlsNote.innerHTML = levelVictory
+        ? "<span>CONTINUE</span> NEXT CHAPTER"
+        : "<span>ENTER</span> PLAY AGAIN <i>·</i> <span>M</span> MENU";
+      if (levelVictory) {
+        endStamp.textContent = `LEVEL ${LEVEL_NUMBER} COMPLETE`;
+        endOverline.textContent = "THE TOY IS TRACKED.";
+        endTitle.innerHTML = `LEVEL ${LEVEL_NUMBER}<br>COMPLETE.`;
+        endCopy.textContent = `You correctly tracked the toy ${correctTrackCount} times and scored ${score} points.`;
+      } else {
+        endStamp.textContent = victory ? "CASE CLOSED" : "CASE FILE · 001";
+        endOverline.textContent = victory ? "YOU MADE IT OUT." : "SHE FOUND YOU.";
+        endTitle.innerHTML = victory ? "The song<br>is over." : "Don't<br>look back.";
+        endCopy.textContent = victory
+          ? "Some things should stay asleep."
+          : "Some toys don't like being left behind.";
+      }
     }
   }
 
@@ -301,13 +349,19 @@
 
   function updateHud() {
     const collected = fragments.filter(fragment => fragment.collected).length;
-    fragmentCount.innerHTML = `${collected} <span>/ 3</span>`;
+    if (TRAINING_MODE) {
+      progressLabel.textContent = "TRACKS";
+      fragmentCount.innerHTML = `${correctTrackCount} <span>/ ${LEVEL1_REQUIRED_TRACKS}</span>`;
+    } else {
+      progressLabel.textContent = "MUSIC BOX";
+      fragmentCount.innerHTML = `${collected} <span>/ 3</span>`;
+    }
     scoreValue.textContent = String(score);
     flashlightStatus.innerHTML = flashlight
       ? 'ON <span class="battery-light"></span>'
       : "OFF";
     if (TRAINING_MODE) {
-      objectiveText.textContent = "TRACK THE TOY. ENTER ITS ROOM FOR +100.";
+      objectiveText.textContent = `TRACK THE TOY. ${LEVEL1_REQUIRED_TRACKS} CORRECT ENTRIES TO WIN.`;
       statusText.textContent = `LEVEL ${LEVEL_NUMBER} · TRAINING`;
     } else if (collected === fragments.length) {
       objectiveText.textContent = "THE DOOR IS OPEN. GET OUT.";
@@ -347,6 +401,7 @@
     currentDollRoom = "SE";
     dollRoomVisit = 0;
     lastScoredDollVisit = -1;
+    correctTrackCount = 0;
     score = 0;
     patrolPatternIndex = 0;
     patrolIndex = 0;
@@ -600,8 +655,7 @@
     let target;
     let speed;
     if (mode === TOY_MODE.PATROL) {
-      const patternIndex = TRAINING_MODE ? 0 : patrolPatternIndex;
-      const pattern = TOY_PATROL_PATTERNS[patternIndex];
+      const pattern = TRAINING_MODE ? TOY_TRAINING_ROUTE : TOY_PATROL_PATTERNS[patrolPatternIndex];
       const waypoint = pattern[patrolIndex];
       const atWaypoint = roomAt(doll.x, doll.y) === waypoint.room &&
         Math.hypot(waypoint.x - doll.x, waypoint.y - doll.y) < 14;
@@ -668,12 +722,17 @@
       canvasWrap.dataset.playerRoom = playerRoom;
       if (playerRoom === currentDollRoom) {
         if (lastScoredDollVisit !== dollRoomVisit) {
+          correctTrackCount += 1;
           score += 100;
           lastScoredDollVisit = dollRoomVisit;
           updateHud();
           const scoreBadge = scoreValue.parentElement;
           scoreBadge.classList.remove("score-pop");
           requestAnimationFrame(() => scoreBadge.classList.add("score-pop"));
+          if (correctTrackCount >= LEVEL1_REQUIRED_TRACKS) {
+            finishGame(true);
+            return;
+          }
           showToast("CORRECT TRACK. +100 POINTS.", "correct");
         } else {
           showToast(`CORRECT TRACK. ${ROOM_NAMES[playerRoom]}.`, "correct");
@@ -684,19 +743,21 @@
     }
 
     const collectedCount = fragments.filter(fragment => fragment.collected).length;
-    if (collectedCount < fragments.length) {
-      fragments.forEach(fragment => {
-        if (!fragment.collected && Math.hypot(fragment.x - player.x, fragment.y - player.y) < 27) {
-          fragment.collected = true;
-          playTone(660, 0.26, "sine", 0.08);
-          playTone(880, 0.4, "sine", 0.055, 0.09);
-          showToast(["A PIECE OF THE MUSIC BOX.", "THE LULLABY REMEMBERS.", "THE DOOR IS OPEN. RUN."][fragments.filter(item => item.collected).length - 1]);
-          updateHud();
-        }
-      });
-    } else if (player.x > 440 && player.x < 520 && player.y < ROOM.top + 40) {
-      finishGame(true);
-      return;
+    if (!TRAINING_MODE) {
+      if (collectedCount < fragments.length) {
+        fragments.forEach(fragment => {
+          if (!fragment.collected && Math.hypot(fragment.x - player.x, fragment.y - player.y) < 27) {
+            fragment.collected = true;
+            playTone(660, 0.26, "sine", 0.08);
+            playTone(880, 0.4, "sine", 0.055, 0.09);
+            showToast(["A PIECE OF THE MUSIC BOX.", "THE LULLABY REMEMBERS.", "THE DOOR IS OPEN. RUN."][fragments.filter(item => item.collected).length - 1]);
+            updateHud();
+          }
+        });
+      } else if (player.x > 440 && player.x < 520 && player.y < ROOM.top + 40) {
+        finishGame(true);
+        return;
+      }
     }
 
     const { distance, sameRoom, frozen } = moveToy(delta, playerRoom, collectedCount);
@@ -998,7 +1059,7 @@
     drawWindow(275, ROOM.top + 12, 109, 27);
     drawWindow(576, ROOM.top + 12, 109, 27);
 
-    const doorOpen = fragments.every(fragment => fragment.collected);
+    const doorOpen = !TRAINING_MODE && fragments.every(fragment => fragment.collected);
     ctx.fillStyle = "#09080a";
     roundedRect(439, ROOM.top - 7, 82, 75, 4);
     ctx.fill();
@@ -1041,7 +1102,7 @@
     ctx.fillStyle = doorOpen ? "#d28b8b" : "#bd9d9d";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(doorOpen ? "ESCAPE" : "SEALED", 480, ROOM.top - 10);
+    ctx.fillText(TRAINING_MODE ? "TRAINING" : doorOpen ? "ESCAPE" : "SEALED", 480, ROOM.top - 10);
     ctx.textAlign = "left";
 
     furniture.forEach((item, index) => {
@@ -1294,7 +1355,7 @@
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     drawRoom();
-    fragments.forEach(drawFragment);
+    if (!TRAINING_MODE) fragments.forEach(drawFragment);
     const distance = Math.hypot(renderDoll.x - renderPlayer.x, renderDoll.y - renderPlayer.y);
     const visibleDoll = roomAt(renderDoll.x, renderDoll.y) === roomAt(renderPlayer.x, renderPlayer.y);
     const toyBob = doll.speed ? Math.sin(elapsed * (TRAINING_MODE ? 4 : 11) + 1.7) * 1.5 : 0;
@@ -1339,7 +1400,9 @@
 
   startButton.addEventListener("click", advanceTutorial);
   tutorialBackButton.addEventListener("click", goBackTutorial);
-  document.getElementById("replay-button").addEventListener("click", startGame);
+  continueButton.addEventListener("click", showNextLevel);
+  returnTrainingButton.addEventListener("click", returnToTraining);
+  replayButton.addEventListener("click", startGame);
   document.getElementById("restart-button").addEventListener("click", startGame);
   document.getElementById("sound-toggle").addEventListener("click", playSoundToggle);
   window.addEventListener("keydown", event => {
@@ -1354,7 +1417,13 @@
         if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
         advanceTutorial();
-      } else if (gameState === GAME_STATE.WIN || gameState === GAME_STATE.LOSE) {
+      } else if (gameState === GAME_STATE.WIN) {
+        if (event.target instanceof HTMLButtonElement) return;
+        event.preventDefault();
+        if (!continueButton.hidden) showNextLevel();
+        else if (!returnTrainingButton.hidden) returnToTraining();
+        else startGame();
+      } else if (gameState === GAME_STATE.LOSE) {
         event.preventDefault();
         startGame();
       } else if (gameState === GAME_STATE.PAUSED) {
@@ -1366,8 +1435,7 @@
       return;
     }
     if (key === "m" && [GAME_STATE.PAUSED, GAME_STATE.WIN, GAME_STATE.LOSE].includes(gameState)) {
-      keys.clear();
-      setGameState(GAME_STATE.MENU);
+      returnToTraining();
       return;
     }
     if (key === "f" && !event.repeat && gameState === GAME_STATE.PLAYING) {

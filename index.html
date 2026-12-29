@@ -33,7 +33,7 @@
       <div class="game-frame">
         <div class="game-hud" aria-label="Game status">
           <div class="hud-group">
-            <span class="hud-label">MUSIC BOX</span>
+            <span class="hud-label" id="progress-label">TRACKS</span>
             <span class="fragment-count" id="fragment-count">0 <span>/ 3</span></span>
             <span class="hud-score">
               <span class="hud-label">SCORE</span>
@@ -76,8 +76,12 @@
               <p class="start-overline" id="end-overline">YOU MADE IT OUT.</p>
               <h2 id="end-title">The song<br>is over.</h2>
               <p class="start-copy" id="end-copy">Some things should stay asleep.</p>
-              <div class="controls-note"><span>ENTER</span> PLAY AGAIN <i>·</i> <span>M</span> MENU</div>
-              <button class="play-button" id="replay-button" type="button"><span>PLAY AGAIN</span><span aria-hidden="true">↗</span></button>
+              <div class="controls-note" id="end-controls-note"><span>ENTER</span> CONTINUE <i>·</i> <span>M</span> MENU</div>
+              <div class="end-actions">
+                <button class="play-button" id="continue-button" type="button" hidden><span>CONTINUE</span><span aria-hidden="true">↗</span></button>
+                <button class="tutorial-back" id="return-training-button" type="button" hidden>RETURN TO TRAINING</button>
+                <button class="play-button" id="replay-button" type="button"><span>PLAY AGAIN</span><span aria-hidden="true">↗</span></button>
+              </div>
             </div>
           </div>
 
