@@ -27,7 +27,7 @@
           <p class="eyebrow"><span class="live-dot"></span> YOU REALLY SHOULDN'T BE HERE</p>
           <h1>The Last <span>Lullaby</span></h1>
         </div>
-        <p class="game-deck">It only moves when<br>you aren't looking.</p>
+        <p class="game-deck">Watch the tracker.<br>She moves slowly.</p>
       </div>
 
       <div class="game-frame">
@@ -58,11 +58,14 @@
           <div class="start-screen" id="title-screen">
             <div class="start-card">
               <span class="dossier-stamp">LEVEL 1 · SAFE TRAINING</span>
-              <p class="start-overline">MEET THE POSSESSED TOY.</p>
-              <h2>Follow her<br>through the house.</h2>
-              <p class="start-copy"><span class="training-copy-desktop">Watch the room tracker. Enter the toy's room to earn 100 points. The whole house stays on screen; there is no timer or defeat.</span><span class="training-copy-mobile">Track the toy. Enter her room for +100 points. No timer. No danger.</span></p>
-              <button class="play-button" id="start-button" type="button"><span>START TRAINING</span><span aria-hidden="true">↗</span></button>
-              <div class="controls-note"><span>ENTER</span> START <i>·</i> <span>W A S D</span> MOVE <i>·</i> <span>F</span> LIGHT <i>·</i> <span>ESC</span> PAUSE</div>
+              <p class="start-overline" id="tutorial-step-label">STEP 1 OF 3 · MOVE</p>
+              <h2 class="tutorial-title" id="tutorial-title">Move through<br>the house.</h2>
+              <p class="start-copy" role="status" aria-live="polite" aria-atomic="true"><span class="training-copy-desktop" id="tutorial-copy-desktop">Use WASD or the arrow keys to move. All four rooms stay on this screen.</span><span class="training-copy-mobile" id="tutorial-copy-mobile">WASD/arrows move. All four rooms stay in view.</span></p>
+              <div class="tutorial-actions">
+                <button class="tutorial-back" id="tutorial-back" type="button" hidden>BACK</button>
+                <button class="play-button" id="start-button" type="button"><span>NEXT: FIND THE TOY</span><span aria-hidden="true">↗</span></button>
+              </div>
+              <div class="controls-note"><span>ENTER</span> NEXT <i>·</i> <span>W A S D</span> MOVE <i>·</i> <span>F</span> LIGHT <i>·</i> <span>ESC</span> PAUSE</div>
             </div>
             <span class="corner-note">PROPERTY OF THE HOUSE<br>EST. 1987 · PLEASE RETURN</span>
           </div>

@@ -110,8 +110,15 @@ h1 span { color: var(--red); font-family: "Creepster", Georgia, serif; font-size
 .dossier-stamp { display: inline-block; padding: 6px 9px; border: 1px solid #8d3540; color: #d2767d; font-size: 8px; letter-spacing: .13em; transform: rotate(-2deg); }
 .start-overline { margin: 23px 0 9px; color: #b9adaf; font-size: 9px; letter-spacing: .13em; }
 .start-card h2, .paused-card h2 { margin: 0; font-family: "Creepster", Georgia, serif; font-size: clamp(43px, 7vw, 59px); font-weight: 400; line-height: .91; letter-spacing: .015em; }
+.tutorial-title { white-space: pre-line; }
 .start-copy { margin: 15px 0 22px; color: #aaa3a5; font-size: 12px; line-height: 1.8; }
 .training-copy-mobile { display: none; }
+.tutorial-actions { display: flex; gap: 8px; }
+.tutorial-actions .play-button { width: auto; flex: 1; }
+.tutorial-back { min-height: 46px; padding: 0 12px; border: 1px solid #493036; color: #b5a9ac; background: #171214; font: 8px "DM Mono", Consolas, monospace; letter-spacing: .08em; cursor: pointer; }
+.tutorial-back[hidden] { display: none; }
+.tutorial-back:hover { border-color: #8d3540; color: #f4e9e9; }
+.tutorial-back:focus-visible { outline: 2px solid #f2c5aa; outline-offset: 3px; }
 .play-button { width: 100%; min-height: 46px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #b14450; color: #f4e9e9; background: linear-gradient(105deg, #751b25, #9a2632); font: 10px "DM Mono", Consolas, monospace; letter-spacing: .12em; cursor: pointer; transition: background .18s, transform .18s, box-shadow .18s; }
 .play-button:hover { transform: translateY(-1px); background: linear-gradient(105deg, #8c202c, #b32e3a); box-shadow: 0 5px 20px #8d1c2933; }
 .play-button:focus-visible, .sound-toggle:focus-visible { outline: 2px solid #f2c5aa; outline-offset: 4px; }
@@ -217,6 +224,7 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
   .training-copy-mobile { display: inline; }
   .start-screen .controls-note { display: none; }
   .start-screen .play-button { min-height: 38px; font-size: 8px; }
+  .tutorial-back { min-height: 38px; }
   .corner-note { display: none; }
   .below-note { font-size: 7px; }
   .site-footer { min-height: 49px; gap: 8px; font-size: 6px; letter-spacing: .04em; }
@@ -232,6 +240,7 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
   .start-card h2 { font-size: 30px; }
   .start-copy { margin: 6px 0 8px; font-size: 8px; line-height: 1.25; }
   .start-screen .play-button { min-height: 32px; }
+  .tutorial-back { min-height: 32px; padding: 0 8px; }
   .controls-note { font-size: 6px; }
 }
 

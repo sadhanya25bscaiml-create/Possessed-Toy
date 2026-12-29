@@ -8,6 +8,12 @@
   const LEVEL_NUMBER = 1;
   const TRAINING_MODE = true;
   const titleScreen = document.getElementById("title-screen");
+  const tutorialStepLabel = document.getElementById("tutorial-step-label");
+  const tutorialTitle = document.getElementById("tutorial-title");
+  const tutorialCopyDesktop = document.getElementById("tutorial-copy-desktop");
+  const tutorialCopyMobile = document.getElementById("tutorial-copy-mobile");
+  const tutorialBackButton = document.getElementById("tutorial-back");
+  const startButton = document.getElementById("start-button");
   const endScreen = document.getElementById("end-screen");
   const pausedScreen = document.getElementById("paused-screen");
   const canvasWrap = document.querySelector(".canvas-wrap");
@@ -68,6 +74,29 @@
       { room: "NE", x: 790, y: 240 }
     ]
   ];
+  const TUTORIAL_STEPS = [
+    {
+      label: "STEP 1 OF 3 · MOVE",
+      title: "Move through\nthe house.",
+      desktopCopy: "Use WASD or the arrow keys to move. All four rooms stay on this screen.",
+      mobileCopy: "WASD/arrows move. All four rooms stay in view.",
+      button: "NEXT: FIND THE TOY"
+    },
+    {
+      label: "STEP 2 OF 3 · IDENTIFY",
+      title: "Read the room\ntracker.",
+      desktopCopy: "The toy follows one slow, repeating loop. NW/NE are above SW/SE. Its highlighted cell and room name tell you where it is.",
+      mobileCopy: "Slow loop; NW/NE above SW/SE. Highlight + name = room.",
+      button: "NEXT: TRACK HER"
+    },
+    {
+      label: "STEP 3 OF 3 · TRACK",
+      title: "Enter her\ncurrent room.",
+      desktopCopy: "Follow the highlighted room, then move there. Correct: +100 points once per visit. Wrong room: feedback reveals her location.",
+      mobileCopy: "Enter her room for +100. Wrong room? See her location.",
+      button: "START LEVEL 1"
+    }
+  ];
   const ROOM_LINKS = [
     { a: "NW", b: "NE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[0] },
     { a: "SW", b: "SE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[1] },
@@ -115,6 +144,7 @@
   let patrolPatternIndex = 0;
   let patrolIndex = 0;
   let patrolPause = 0;
+  let tutorialStep = 0;
   let gameState = GAME_STATE.MENU;
   let flashlight = true;
   let exposure = 0;
@@ -205,6 +235,30 @@
     toastTimer = window.setTimeout(() => {
       toast.classList.remove("visible", "feedback-correct", "feedback-incorrect");
     }, 1900);
+  }
+
+  function renderTutorialStep() {
+    const step = TUTORIAL_STEPS[tutorialStep];
+    tutorialStepLabel.textContent = step.label;
+    tutorialTitle.textContent = step.title;
+    tutorialCopyDesktop.textContent = step.desktopCopy;
+    tutorialCopyMobile.textContent = step.mobileCopy;
+    startButton.querySelector("span").textContent = step.button;
+    tutorialBackButton.hidden = tutorialStep === 0;
+  }
+
+  function advanceTutorial() {
+    if (tutorialStep < TUTORIAL_STEPS.length - 1) {
+      tutorialStep += 1;
+      renderTutorialStep();
+      return;
+    }
+    startGame();
+  }
+
+  function goBackTutorial() {
+    tutorialStep = Math.max(0, tutorialStep - 1);
+    renderTutorialStep();
   }
 
   function setGameState(nextState) {
@@ -312,7 +366,7 @@
     updateToyTracker(currentDollRoom);
     canvas.focus({ preventScroll: true });
     updateHud();
-    showToast("SHE CAN HEAR YOU.");
+    showToast("THE TOY IS PATROLLING. FOLLOW THE TRACKER.");
     startAudio();
   }
 
@@ -546,18 +600,21 @@
     let target;
     let speed;
     if (mode === TOY_MODE.PATROL) {
-      const pattern = TOY_PATROL_PATTERNS[patrolPatternIndex];
+      const patternIndex = TRAINING_MODE ? 0 : patrolPatternIndex;
+      const pattern = TOY_PATROL_PATTERNS[patternIndex];
       const waypoint = pattern[patrolIndex];
       const atWaypoint = roomAt(doll.x, doll.y) === waypoint.room &&
         Math.hypot(waypoint.x - doll.x, waypoint.y - doll.y) < 14;
       if (atWaypoint) {
-        if (patrolPause === 0) patrolPause = 0.65 + (patrolIndex % 3) * 0.4;
+        if (patrolPause === 0) {
+          patrolPause = TRAINING_MODE ? 1.5 + (patrolIndex % 2) * 0.4 : 0.65 + (patrolIndex % 3) * 0.4;
+        }
         patrolPause = Math.max(0, patrolPause - delta);
         doll.speed = 0;
         if (patrolPause === 0) {
           patrolIndex += 1;
           if (patrolIndex === pattern.length) {
-            patrolPatternIndex = (patrolPatternIndex + 1) % TOY_PATROL_PATTERNS.length;
+            if (!TRAINING_MODE) patrolPatternIndex = (patrolPatternIndex + 1) % TOY_PATROL_PATTERNS.length;
             patrolIndex = 0;
           }
         }
@@ -565,7 +622,7 @@
       }
       patrolPause = 0;
       target = targetInRoom(doll, waypoint.room, waypoint, DOLL_RADIUS);
-      speed = 29;
+      speed = TRAINING_MODE ? 18 : 29;
     } else {
       patrolPause = 0;
       target = targetInRoom(doll, playerRoom, player, DOLL_RADIUS);
@@ -1240,7 +1297,7 @@
     fragments.forEach(drawFragment);
     const distance = Math.hypot(renderDoll.x - renderPlayer.x, renderDoll.y - renderPlayer.y);
     const visibleDoll = roomAt(renderDoll.x, renderDoll.y) === roomAt(renderPlayer.x, renderPlayer.y);
-    const toyBob = doll.speed ? Math.sin(elapsed * 11 + 1.7) * 1.5 : 0;
+    const toyBob = doll.speed ? Math.sin(elapsed * (TRAINING_MODE ? 4 : 11) + 1.7) * 1.5 : 0;
     if (visibleDoll && (distance < 290 || !flashlight)) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true, toyBob);
     const walkBob = player.speed ? Math.sin(elapsed * 13) * 1.2 : 0;
     drawCharacter(renderPlayer.x, renderPlayer.y, renderPlayer.angle, false, walkBob);
@@ -1280,7 +1337,8 @@
     requestAnimationFrame(frame);
   }
 
-  document.getElementById("start-button").addEventListener("click", startGame);
+  startButton.addEventListener("click", advanceTutorial);
+  tutorialBackButton.addEventListener("click", goBackTutorial);
   document.getElementById("replay-button").addEventListener("click", startGame);
   document.getElementById("restart-button").addEventListener("click", startGame);
   document.getElementById("sound-toggle").addEventListener("click", playSoundToggle);
@@ -1292,7 +1350,11 @@
       return;
     }
     if (key === "Enter" || key === " ") {
-      if (gameState === GAME_STATE.MENU || gameState === GAME_STATE.WIN || gameState === GAME_STATE.LOSE) {
+      if (gameState === GAME_STATE.MENU) {
+        if (event.target instanceof HTMLButtonElement) return;
+        event.preventDefault();
+        advanceTutorial();
+      } else if (gameState === GAME_STATE.WIN || gameState === GAME_STATE.LOSE) {
         event.preventDefault();
         startGame();
       } else if (gameState === GAME_STATE.PAUSED) {
@@ -1312,7 +1374,11 @@
       flashlight = !flashlight;
       playTone(flashlight ? 370 : 180, 0.12, "triangle", 0.045);
       updateHud();
-      showToast(flashlight ? "KEEP HER IN THE LIGHT." : "DARKNESS IS CLOSING IN.");
+      showToast(flashlight
+        ? "KEEP HER IN THE LIGHT."
+        : TRAINING_MODE
+          ? "THE TOY RESUMES ITS PATROL."
+          : "DARKNESS IS CLOSING IN.");
       return;
     }
     if (gameState !== GAME_STATE.PLAYING) return;
@@ -1331,6 +1397,7 @@
   resizeCanvas();
   setGameState(GAME_STATE.MENU);
   setToyMode(TOY_MODE.PATROL);
+  renderTutorialStep();
   updateToyTracker(currentDollRoom);
   updateHud();
   requestAnimationFrame(frame);
