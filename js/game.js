@@ -5,10 +5,17 @@
   const ctx = canvas.getContext("2d");
   const WIDTH = 960;
   const HEIGHT = 600;
-  const LEVEL_NUMBER = 1;
   const LEVEL1_REQUIRED_TRACKS = 3;
-  const TRAINING_MODE = true;
+  const LEVEL2_AI = Object.freeze({
+    patrolSpeed: 38,
+    stalkSpeed: 58,
+    huntSpeed: 88,
+    stalkRange: 520,
+    huntRange: 230,
+    patrolPause: 0.35
+  });
   const titleScreen = document.getElementById("title-screen");
+  const gameDeck = document.getElementById("game-deck");
   const tutorialStepLabel = document.getElementById("tutorial-step-label");
   const tutorialTitle = document.getElementById("tutorial-title");
   const tutorialCopyDesktop = document.getElementById("tutorial-copy-desktop");
@@ -22,7 +29,6 @@
   const endCopy = document.getElementById("end-copy");
   const endControlsNote = document.getElementById("end-controls-note");
   const continueButton = document.getElementById("continue-button");
-  const returnTrainingButton = document.getElementById("return-training-button");
   const replayButton = document.getElementById("replay-button");
   const pausedScreen = document.getElementById("paused-screen");
   const canvasWrap = document.querySelector(".canvas-wrap");
@@ -153,6 +159,7 @@
   let previousDoll = { ...doll };
   let currentPlayerRoom = "NW";
   let currentDollRoom = "SE";
+  let currentLevel = 1;
   let dollRoomVisit = 0;
   let lastScoredDollVisit = -1;
   let correctTrackCount = 0;
@@ -270,7 +277,7 @@
       renderTutorialStep();
       return;
     }
-    startGame();
+    startLevel(1);
   }
 
   function goBackTutorial() {
@@ -278,21 +285,28 @@
     renderTutorialStep();
   }
 
-  function showNextLevel() {
-    endStamp.textContent = "NEXT CHAPTER";
-    endOverline.textContent = "LEVEL 2";
-    endTitle.textContent = "Coming soon.";
-    endCopy.textContent = "You completed Level 1. More rooms and tracking challenges are on the way.";
-    endControlsNote.innerHTML = "<span>RETURN</span> TO TRAINING";
-    continueButton.hidden = true;
-    returnTrainingButton.hidden = false;
-  }
-
   function returnToTraining() {
     keys.clear();
+    clearTimeout(toastTimer);
+    toast.classList.remove("visible", "feedback-correct", "feedback-incorrect");
+    toast.textContent = "";
+    currentLevel = 1;
+    correctTrackCount = 0;
+    score = 0;
+    fragments.forEach(fragment => { fragment.collected = false; });
+    currentDollRoom = roomAt(doll.x, doll.y);
+    canvasWrap.dataset.level = "1";
+    canvasWrap.dataset.dollRoom = currentDollRoom;
+    updateToyTracker(currentDollRoom);
+    updateHud();
     tutorialStep = 0;
     renderTutorialStep();
     setGameState(GAME_STATE.MENU);
+  }
+
+  function startLevel(level) {
+    currentLevel = level;
+    startGame();
   }
 
   function setGameState(nextState) {
@@ -309,18 +323,27 @@
 
     if (finished) {
       const victory = gameState === GAME_STATE.WIN;
-      const levelVictory = TRAINING_MODE && victory;
-      continueButton.hidden = !levelVictory;
-      returnTrainingButton.hidden = true;
-      replayButton.hidden = levelVictory;
-      endControlsNote.innerHTML = levelVictory
-        ? "<span>CONTINUE</span> NEXT CHAPTER"
+      const levelOneVictory = currentLevel === 1 && victory;
+      continueButton.hidden = !levelOneVictory;
+      replayButton.hidden = levelOneVictory;
+      endControlsNote.innerHTML = levelOneVictory
+        ? "<span>CONTINUE</span> LEVEL 2"
         : "<span>ENTER</span> PLAY AGAIN <i>·</i> <span>M</span> MENU";
-      if (levelVictory) {
-        endStamp.textContent = `LEVEL ${LEVEL_NUMBER} COMPLETE`;
+      if (levelOneVictory) {
+        endStamp.textContent = "LEVEL 1 COMPLETE";
         endOverline.textContent = "THE TOY IS TRACKED.";
-        endTitle.innerHTML = `LEVEL ${LEVEL_NUMBER}<br>COMPLETE.`;
+        endTitle.innerHTML = "LEVEL 1<br>COMPLETE.";
         endCopy.textContent = `You correctly tracked the toy ${correctTrackCount} times and scored ${score} points.`;
+      } else if (currentLevel === 2 && victory) {
+        endStamp.textContent = "LEVEL 2 COMPLETE";
+        endOverline.textContent = "YOU ESCAPED THE HUNT.";
+        endTitle.innerHTML = "THE HOUSE<br>IS QUIET.";
+        endCopy.textContent = "You found every music-box piece and escaped all four hunted rooms.";
+      } else if (currentLevel === 2) {
+        endStamp.textContent = "LEVEL 2 · CAUGHT";
+        endOverline.textContent = "SHE FOUND YOU.";
+        endTitle.innerHTML = "THE HUNT<br>IS OVER.";
+        endCopy.textContent = "The toy caught your trail. Try another route and use your flashlight.";
       } else {
         endStamp.textContent = victory ? "CASE CLOSED" : "CASE FILE · 001";
         endOverline.textContent = victory ? "YOU MADE IT OUT." : "SHE FOUND YOU.";
@@ -349,7 +372,10 @@
 
   function updateHud() {
     const collected = fragments.filter(fragment => fragment.collected).length;
-    if (TRAINING_MODE) {
+    gameDeck.innerHTML = currentLevel === 1
+      ? "Watch the tracker.<br>She moves slowly."
+      : "Four rooms. One hunt.<br>Don't stop moving.";
+    if (currentLevel === 1) {
       progressLabel.textContent = "TRACKS";
       fragmentCount.innerHTML = `${correctTrackCount} <span>/ ${LEVEL1_REQUIRED_TRACKS}</span>`;
     } else {
@@ -360,15 +386,15 @@
     flashlightStatus.innerHTML = flashlight
       ? 'ON <span class="battery-light"></span>'
       : "OFF";
-    if (TRAINING_MODE) {
+    if (currentLevel === 1) {
       objectiveText.textContent = `TRACK THE TOY. ${LEVEL1_REQUIRED_TRACKS} CORRECT ENTRIES TO WIN.`;
-      statusText.textContent = `LEVEL ${LEVEL_NUMBER} · TRAINING`;
+      statusText.textContent = "LEVEL 1 · TRAINING";
     } else if (collected === fragments.length) {
-      objectiveText.textContent = "THE DOOR IS OPEN. GET OUT.";
-      statusText.textContent = "NIGHT 01 · THE EXIT IS OPEN";
+      objectiveText.textContent = "THE EXIT IS OPEN. ESCAPE THE TOY.";
+      statusText.textContent = "LEVEL 2 · EXIT OPEN";
     } else {
-      objectiveText.textContent = "FIND THE PIECES. FIND THE EXIT.";
-      statusText.textContent = `NIGHT 01 · ${formatTime(elapsed)}`;
+      objectiveText.textContent = "FIND THE PIECES. EVADE THE TOY. ESCAPE.";
+      statusText.textContent = `LEVEL 2 · ${formatTime(elapsed)}`;
     }
   }
 
@@ -416,12 +442,15 @@
     shake = 0;
     keys.clear();
     setGameState(GAME_STATE.PLAYING);
+    canvasWrap.dataset.level = String(currentLevel);
     canvasWrap.dataset.playerRoom = currentPlayerRoom;
     canvasWrap.dataset.dollRoom = currentDollRoom;
     updateToyTracker(currentDollRoom);
     canvas.focus({ preventScroll: true });
     updateHud();
-    showToast("THE TOY IS PATROLLING. FOLLOW THE TRACKER.");
+    showToast(currentLevel === 1
+      ? "THE TOY IS PATROLLING. FOLLOW THE TRACKER."
+      : "LEVEL 2. SHE IS HUNTING YOU.");
     startAudio();
   }
 
@@ -626,6 +655,7 @@
   }
 
   function moveToy(delta, playerRoom, collectedCount) {
+    const training = currentLevel === 1;
     const dx = player.x - doll.x;
     const dy = player.y - doll.y;
     const distance = Math.hypot(dx, dy);
@@ -638,13 +668,13 @@
       return { distance, sameRoom, frozen };
     }
 
-    const mode = TRAINING_MODE
+    const mode = training
       ? TOY_MODE.PATROL
       : collectedCount === fragments.length
         ? TOY_MODE.HUNT
-        : sameRoom && distance < 165
+        : sameRoom && distance < LEVEL2_AI.huntRange
           ? TOY_MODE.HUNT
-          : distance < 390
+          : distance < LEVEL2_AI.stalkRange
             ? TOY_MODE.STALK
             : TOY_MODE.PATROL;
     if (mode !== dollMode) {
@@ -655,20 +685,22 @@
     let target;
     let speed;
     if (mode === TOY_MODE.PATROL) {
-      const pattern = TRAINING_MODE ? TOY_TRAINING_ROUTE : TOY_PATROL_PATTERNS[patrolPatternIndex];
+      const pattern = training ? TOY_TRAINING_ROUTE : TOY_PATROL_PATTERNS[patrolPatternIndex];
       const waypoint = pattern[patrolIndex];
       const atWaypoint = roomAt(doll.x, doll.y) === waypoint.room &&
         Math.hypot(waypoint.x - doll.x, waypoint.y - doll.y) < 14;
       if (atWaypoint) {
         if (patrolPause === 0) {
-          patrolPause = TRAINING_MODE ? 1.5 + (patrolIndex % 2) * 0.4 : 0.65 + (patrolIndex % 3) * 0.4;
+          patrolPause = training
+            ? 1.5 + (patrolIndex % 2) * 0.4
+            : LEVEL2_AI.patrolPause + (patrolIndex % 3) * 0.18;
         }
         patrolPause = Math.max(0, patrolPause - delta);
         doll.speed = 0;
         if (patrolPause === 0) {
           patrolIndex += 1;
           if (patrolIndex === pattern.length) {
-            if (!TRAINING_MODE) patrolPatternIndex = (patrolPatternIndex + 1) % TOY_PATROL_PATTERNS.length;
+            if (!training) patrolPatternIndex = (patrolPatternIndex + 1) % TOY_PATROL_PATTERNS.length;
             patrolIndex = 0;
           }
         }
@@ -676,11 +708,11 @@
       }
       patrolPause = 0;
       target = targetInRoom(doll, waypoint.room, waypoint, DOLL_RADIUS);
-      speed = TRAINING_MODE ? 18 : 29;
+      speed = training ? 18 : LEVEL2_AI.patrolSpeed;
     } else {
       patrolPause = 0;
       target = targetInRoom(doll, playerRoom, player, DOLL_RADIUS);
-      speed = mode === TOY_MODE.HUNT ? 68 : 38;
+      speed = mode === TOY_MODE.HUNT ? LEVEL2_AI.huntSpeed : LEVEL2_AI.stalkSpeed;
     }
 
     target = targetAroundFurniture(doll, target, DOLL_RADIUS);
@@ -729,7 +761,7 @@
           const scoreBadge = scoreValue.parentElement;
           scoreBadge.classList.remove("score-pop");
           requestAnimationFrame(() => scoreBadge.classList.add("score-pop"));
-          if (correctTrackCount >= LEVEL1_REQUIRED_TRACKS) {
+          if (currentLevel === 1 && correctTrackCount >= LEVEL1_REQUIRED_TRACKS) {
             finishGame(true);
             return;
           }
@@ -743,7 +775,7 @@
     }
 
     const collectedCount = fragments.filter(fragment => fragment.collected).length;
-    if (!TRAINING_MODE) {
+    if (currentLevel === 2) {
       if (collectedCount < fragments.length) {
         fragments.forEach(fragment => {
           if (!fragment.collected && Math.hypot(fragment.x - player.x, fragment.y - player.y) < 27) {
@@ -769,19 +801,19 @@
       updateToyTracker(currentDollRoom);
     }
 
-    if (TRAINING_MODE) exposure = 0;
+    if (currentLevel === 1) exposure = 0;
     else if (sameRoom && distance < 52 && !frozen) exposure += delta;
     else exposure = Math.max(0, exposure - delta * 1.6);
-    if (!TRAINING_MODE && exposure > 3.1) {
+    if (currentLevel === 2 && exposure > 3.1) {
       finishGame(false);
       return;
     }
 
-    if (!TRAINING_MODE && sameRoom && distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
+    if (currentLevel === 2 && sameRoom && distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
       playTone(48, 0.17, "sine", Math.max(0.018, 0.11 - distance / 2400));
       lastHeartbeat = elapsed;
     }
-    if (!TRAINING_MODE && sameRoom && distance < 125) shake = Math.min(3, shake + delta * 3);
+    if (currentLevel === 2 && sameRoom && distance < 125) shake = Math.min(3, shake + delta * 3);
     else shake = Math.max(0, shake - delta * 2);
     if (Math.floor(elapsed / 8) !== Math.floor((elapsed - delta) / 8)) updateHud();
   }
@@ -1059,7 +1091,7 @@
     drawWindow(275, ROOM.top + 12, 109, 27);
     drawWindow(576, ROOM.top + 12, 109, 27);
 
-    const doorOpen = !TRAINING_MODE && fragments.every(fragment => fragment.collected);
+    const doorOpen = currentLevel === 2 && fragments.every(fragment => fragment.collected);
     ctx.fillStyle = "#09080a";
     roundedRect(439, ROOM.top - 7, 82, 75, 4);
     ctx.fill();
@@ -1102,7 +1134,7 @@
     ctx.fillStyle = doorOpen ? "#d28b8b" : "#bd9d9d";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(TRAINING_MODE ? "TRAINING" : doorOpen ? "ESCAPE" : "SEALED", 480, ROOM.top - 10);
+    ctx.fillText(currentLevel === 1 ? "TRAINING" : doorOpen ? "ESCAPE" : "SEALED", 480, ROOM.top - 10);
     ctx.textAlign = "left";
 
     furniture.forEach((item, index) => {
@@ -1355,10 +1387,10 @@
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     drawRoom();
-    if (!TRAINING_MODE) fragments.forEach(drawFragment);
+    if (currentLevel === 2) fragments.forEach(drawFragment);
     const distance = Math.hypot(renderDoll.x - renderPlayer.x, renderDoll.y - renderPlayer.y);
     const visibleDoll = roomAt(renderDoll.x, renderDoll.y) === roomAt(renderPlayer.x, renderPlayer.y);
-    const toyBob = doll.speed ? Math.sin(elapsed * (TRAINING_MODE ? 4 : 11) + 1.7) * 1.5 : 0;
+    const toyBob = doll.speed ? Math.sin(elapsed * (currentLevel === 1 ? 4 : 11) + 1.7) * 1.5 : 0;
     if (visibleDoll && (distance < 290 || !flashlight)) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true, toyBob);
     const walkBob = player.speed ? Math.sin(elapsed * 13) * 1.2 : 0;
     drawCharacter(renderPlayer.x, renderPlayer.y, renderPlayer.angle, false, walkBob);
@@ -1400,8 +1432,7 @@
 
   startButton.addEventListener("click", advanceTutorial);
   tutorialBackButton.addEventListener("click", goBackTutorial);
-  continueButton.addEventListener("click", showNextLevel);
-  returnTrainingButton.addEventListener("click", returnToTraining);
+  continueButton.addEventListener("click", () => startLevel(2));
   replayButton.addEventListener("click", startGame);
   document.getElementById("restart-button").addEventListener("click", startGame);
   document.getElementById("sound-toggle").addEventListener("click", playSoundToggle);
@@ -1420,8 +1451,7 @@
       } else if (gameState === GAME_STATE.WIN) {
         if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
-        if (!continueButton.hidden) showNextLevel();
-        else if (!returnTrainingButton.hidden) returnToTraining();
+        if (!continueButton.hidden) startLevel(2);
         else startGame();
       } else if (gameState === GAME_STATE.LOSE) {
         event.preventDefault();
@@ -1444,7 +1474,7 @@
       updateHud();
       showToast(flashlight
         ? "KEEP HER IN THE LIGHT."
-        : TRAINING_MODE
+        : currentLevel === 1
           ? "THE TOY RESUMES ITS PATROL."
           : "DARKNESS IS CLOSING IN.");
       return;
