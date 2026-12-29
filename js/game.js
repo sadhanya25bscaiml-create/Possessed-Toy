@@ -14,6 +14,7 @@
   const flashlightStatus = document.getElementById("flashlight-status");
   const objectiveText = document.getElementById("objective-text");
   const toast = document.getElementById("toast");
+  const scoreValue = document.getElementById("score-value");
   const toyRoomName = document.getElementById("toy-room-name");
   const trackerCells = Array.from(document.querySelectorAll("[data-tracker-room]"));
   const dollImage = new Image();
@@ -105,6 +106,9 @@
   let previousDoll = { ...doll };
   let currentPlayerRoom = "NW";
   let currentDollRoom = "SE";
+  let dollRoomVisit = 0;
+  let lastScoredDollVisit = -1;
+  let score = 0;
   let dollMode = TOY_MODE.PATROL;
   let patrolPatternIndex = 0;
   let patrolIndex = 0;
@@ -233,6 +237,7 @@
   function updateHud() {
     const collected = fragments.filter(fragment => fragment.collected).length;
     fragmentCount.innerHTML = `${collected} <span>/ 3</span>`;
+    scoreValue.textContent = String(score);
     flashlightStatus.innerHTML = flashlight
       ? 'ON <span class="battery-light"></span>'
       : "OFF";
@@ -272,6 +277,9 @@
     previousDoll = { ...doll };
     currentPlayerRoom = "NW";
     currentDollRoom = "SE";
+    dollRoomVisit = 0;
+    lastScoredDollVisit = -1;
+    score = 0;
     patrolPatternIndex = 0;
     patrolIndex = 0;
     patrolPause = 0;
@@ -585,7 +593,14 @@
     if (playerRoom !== currentPlayerRoom) {
       currentPlayerRoom = playerRoom;
       canvasWrap.dataset.playerRoom = playerRoom;
-      showToast(`ENTERED ${ROOM_NAMES[playerRoom]}.`);
+      if (playerRoom === currentDollRoom && lastScoredDollVisit !== dollRoomVisit) {
+        score += 100;
+        lastScoredDollVisit = dollRoomVisit;
+        updateHud();
+        showToast("CORRECT TRACK. +100 POINTS.");
+      } else {
+        showToast(`ENTERED ${ROOM_NAMES[playerRoom]}.`);
+      }
     }
 
     const collectedCount = fragments.filter(fragment => fragment.collected).length;
@@ -608,6 +623,7 @@
     const updatedDollRoom = roomAt(doll.x, doll.y);
     if (updatedDollRoom !== currentDollRoom) {
       currentDollRoom = updatedDollRoom;
+      dollRoomVisit += 1;
       canvasWrap.dataset.dollRoom = currentDollRoom;
       updateToyTracker(currentDollRoom);
     }

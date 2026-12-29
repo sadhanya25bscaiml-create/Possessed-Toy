@@ -17,6 +17,8 @@ Open `index.html` in a modern browser. For the best experience, turn on your sou
 
 Find all three music-box pieces to unlock the exit, then escape through the connected rooms. Keep the possessed doll in your flashlight beam to stop it from moving; if it catches you, the game is over.
 
+Enter the room currently occupied by the toy to earn 100 tracking points. Points are awarded once per toy visit, and the total appears in the HUD.
+
 The game uses explicit `MENU`, `PLAYING`, `PAUSED`, `WIN`, and `LOSE` states. The title, pause, and end screens follow the active state.
 
 ## Project structure

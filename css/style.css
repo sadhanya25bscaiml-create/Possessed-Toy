@@ -90,6 +90,8 @@ h1 span { color: var(--red); font-family: "Creepster", Georgia, serif; font-size
 .hud-label { color: #858082; font-size: 8px; letter-spacing: .11em; }
 .fragment-count { color: var(--paper); font-size: 12px; }
 .fragment-count > span { color: #77736e; }
+.hud-score { min-width: 33px; padding-left: 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; border-left: 1px solid #392d30; }
+.hud-score strong { color: var(--paper); font: 11px "DM Mono", Consolas, monospace; }
 .night-indicator { color: #bdb5b5; font-size: 9px; letter-spacing: .09em; }
 .night-indicator .live-dot { width: 5px; height: 5px; margin-right: 7px; }
 .battery { justify-content: flex-end; }
@@ -168,6 +170,9 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
   .hud-group { min-width: 0; gap: 6px; }
   .hud-label { font-size: 7px; }
   .fragment-count { font-size: 10px; }
+  .hud-score { min-width: 28px; padding-left: 6px; }
+  .hud-score strong { font-size: 9px; }
+  .hud-score .hud-label { font-size: 6px; }
   .night-indicator { font-size: 7px; letter-spacing: .04em; }
   #flashlight-status { font-size: 8px; }
   .game-footer { min-height: 0; padding: 7px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 7px 8px; font-size: 6px; letter-spacing: .04em; }
