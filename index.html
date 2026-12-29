@@ -51,13 +51,13 @@
           <div class="screen-noise" aria-hidden="true"></div>
           <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-          <div class="start-screen" id="start-screen">
+          <div class="start-screen" id="title-screen">
             <div class="start-card">
               <span class="dossier-stamp">A NIGHTLIGHT ORIGINAL</span>
               <p class="start-overline">THE NURSERY ISN'T EMPTY.</p>
               <h2>She wants<br>her lullaby back.</h2>
               <p class="start-copy">Find the three music-box pieces.<br>Get to the door. Don't let her get close.</p>
-              <button class="play-button" id="play-button" type="button"><span>ENTER THE NURSERY</span><span aria-hidden="true">↗</span></button>
+              <button class="play-button" id="start-button" type="button"><span>ENTER THE NURSERY</span><span aria-hidden="true">↗</span></button>
               <div class="controls-note"><span>W A S D</span> MOVE <i>·</i> <span>F</span> LIGHT <i>·</i> <span>ESC</span> PAUSE</div>
             </div>
             <span class="corner-note">PROPERTY OF THE HOUSE<br>EST. 1987 · PLEASE RETURN</span>
@@ -80,7 +80,10 @@
 
         <div class="game-footer">
           <p><span class="keycap">W A S D</span> MOVE <span class="footer-divider">/</span> <span class="keycap">F</span> FLASHLIGHT <span class="footer-divider">/</span> <span class="keycap">ESC</span> PAUSE</p>
-          <p class="objective" id="objective-text">FIND THE PIECES. FIND THE EXIT.</p>
+          <div class="footer-actions">
+            <p class="objective" id="objective-text">FIND THE PIECES. FIND THE EXIT.</p>
+            <button class="restart-button" id="restart-button" type="button" aria-label="Restart game" title="Restart game"><span aria-hidden="true">↻</span><span class="restart-label">RESTART</span></button>
+          </div>
         </div>
       </div>
       <p class="below-note">BEST PLAYED IN THE DARK <span>—</span> HEADPHONES HIGHLY ENCOURAGED</p>

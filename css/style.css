@@ -123,6 +123,11 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
 
 .game-footer { min-height: 40px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; color: #77736d; background: #151514; font-size: 8px; letter-spacing: .08em; }
 .game-footer p { margin: 0; }
+.footer-actions { display: flex; align-items: center; gap: 15px; }
+.restart-button { min-height: 28px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #53483d; color: #b5a99a; background: transparent; font: 8px "DM Mono", Consolas, monospace; letter-spacing: .08em; cursor: pointer; }
+.restart-button:hover { border-color: #be493e; color: var(--paper); }
+.restart-button:focus-visible { outline: 2px solid #f2c5aa; outline-offset: 3px; }
+.restart-button > span:first-child { color: #c47765; font-size: 15px; line-height: 1; }
 .keycap { color: #c1bbb0; }
 .footer-divider { padding: 0 6px; color: #514c45; }
 .objective { color: #ad7163; }
@@ -155,7 +160,9 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
   #flashlight-status { font-size: 8px; }
   .game-footer { min-height: 38px; padding: 0 8px; font-size: 6px; letter-spacing: .04em; }
   .footer-divider { padding: 0 3px; }
+  .footer-actions { gap: 7px; }
   .game-footer .objective { display: none; }
+  .restart-button { min-height: 25px; padding: 0 6px; font-size: 7px; }
   .start-card { padding: 23px 22px 19px; }
   .start-card h2 { font-size: 44px; }
   .start-copy { margin: 12px 0 16px; font-size: 11px; }

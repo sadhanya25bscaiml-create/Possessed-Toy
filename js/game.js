@@ -3,7 +3,7 @@
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
-  const startScreen = document.getElementById("start-screen");
+  const titleScreen = document.getElementById("title-screen");
   const endScreen = document.getElementById("end-screen");
   const pausedScreen = document.getElementById("paused-screen");
   const fragmentCount = document.getElementById("fragment-count");
@@ -152,7 +152,7 @@
     lastHeartbeat = 0;
     shake = 0;
     keys.clear();
-    startScreen.hidden = true;
+    titleScreen.hidden = true;
     endScreen.hidden = true;
     pausedScreen.hidden = true;
     canvas.focus({ preventScroll: true });
@@ -466,8 +466,9 @@
     requestAnimationFrame(frame);
   }
 
-  document.getElementById("play-button").addEventListener("click", resetGame);
+  document.getElementById("start-button").addEventListener("click", resetGame);
   document.getElementById("replay-button").addEventListener("click", resetGame);
+  document.getElementById("restart-button").addEventListener("click", resetGame);
   document.getElementById("sound-toggle").addEventListener("click", playSoundToggle);
   window.addEventListener("keydown", event => {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;

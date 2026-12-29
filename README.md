@@ -9,6 +9,7 @@ Open `index.html` in a modern browser. For the best experience, turn on your sou
 - **WASD** or **arrow keys** — move
 - **F** — toggle the flashlight
 - **Esc** — pause or resume
+- **Restart** — reset the game at any time
 
 Find all three music-box pieces to unlock the nursery door, then reach the exit. Keep the possessed doll in your flashlight beam to stop it from moving; if it catches you, the game is over.
 
