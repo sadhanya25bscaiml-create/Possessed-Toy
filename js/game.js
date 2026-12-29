@@ -40,11 +40,11 @@
     { x: 500, y: 467, collected: false }
   ];
   const furniture = [
-    { x: 112, y: 108, w: 118, h: 61, color: "#493b34" },
-    { x: 729, y: 106, w: 108, h: 67, color: "#55443a" },
-    { x: 126, y: 392, w: 136, h: 96, color: "#353638" },
-    { x: 700, y: 386, w: 135, h: 105, color: "#51463a" },
-    { x: 372, y: 373, w: 220, h: 112, color: "#453a32" }
+    { x: 112, y: 108, w: 118, h: 61, color: "#392d30" },
+    { x: 729, y: 106, w: 108, h: 67, color: "#403034" },
+    { x: 126, y: 392, w: 136, h: 96, color: "#29292e" },
+    { x: 700, y: 386, w: 135, h: 105, color: "#382b31" },
+    { x: 372, y: 373, w: 220, h: 112, color: "#382a2d" }
   ];
   let player = { x: 474, y: 284, angle: -Math.PI / 2, speed: 0 };
   let doll = { x: 500, y: 165, angle: Math.PI / 2 };
@@ -307,123 +307,362 @@
     if (Math.floor(elapsed / 8) !== Math.floor((elapsed - delta) / 8)) updateHud();
   }
 
+  function drawWindow(x, y, width, height) {
+    ctx.fillStyle = "#171417";
+    ctx.fillRect(x - 5, y - 4, width + 10, height + 9);
+    ctx.fillStyle = "#30262a";
+    ctx.fillRect(x, y, width, height);
+    const glass = ctx.createLinearGradient(x, y, x + width, y + height);
+    glass.addColorStop(0, "#293139");
+    glass.addColorStop(0.55, "#14191e");
+    glass.addColorStop(1, "#32191f");
+    ctx.fillStyle = glass;
+    ctx.fillRect(x + 5, y + 5, width - 10, height - 10);
+    ctx.strokeStyle = "#756064";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, width, height);
+    ctx.strokeStyle = "#59484c";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + width / 2, y + 4);
+    ctx.lineTo(x + width / 2, y + height - 4);
+    ctx.moveTo(x + 4, y + height / 2);
+    ctx.lineTo(x + width - 4, y + height / 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#c3a6a755";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + width * 0.67, y + 5);
+    ctx.lineTo(x + width * 0.59, y + height * 0.42);
+    ctx.lineTo(x + width * 0.75, y + height * 0.62);
+    ctx.lineTo(x + width * 0.7, y + height - 5);
+    ctx.stroke();
+    ctx.fillStyle = "#352226";
+    ctx.fillRect(x - 5, y + 2, 8, height - 2);
+    ctx.fillRect(x + width - 3, y + 2, 8, height - 2);
+  }
+
+  function drawCobweb(x, y, radius, startAngle, endAngle) {
+    ctx.save();
+    ctx.strokeStyle = "#c5b5b31c";
+    ctx.lineWidth = 1;
+    for (let spoke = 0; spoke <= 4; spoke++) {
+      const angle = startAngle + (endAngle - startAngle) * spoke / 4;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+      ctx.stroke();
+    }
+    for (let ring = 1; ring <= 4; ring++) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius * ring / 5, startAngle, endAngle);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRug() {
+    ctx.fillStyle = "#161114";
+    roundedRect(313, 298, 334, 190, 9);
+    ctx.fill();
+    ctx.strokeStyle = "#76525b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = "#9a71784a";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(325, 310, 310, 166);
+    for (let stripe = 0; stripe < 8; stripe++) {
+      ctx.fillStyle = stripe % 2 ? "#a2767b" : "#67424a";
+      ctx.fillRect(329 + stripe * 39, 304, 18, 3);
+    }
+  }
+
   function drawRoom() {
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     const backdrop = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-    backdrop.addColorStop(0, "#100e10");
-    backdrop.addColorStop(0.5, "#09090b");
-    backdrop.addColorStop(1, "#150e10");
+    backdrop.addColorStop(0, "#100d10");
+    backdrop.addColorStop(0.5, "#08080a");
+    backdrop.addColorStop(1, "#170d11");
     ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     const ambientGlow = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, 20, WIDTH / 2, HEIGHT / 2, 470);
-    ambientGlow.addColorStop(0, "rgba(92, 23, 31, 0.15)");
+    ambientGlow.addColorStop(0, "rgba(112, 25, 38, 0.2)");
     ambientGlow.addColorStop(1, "rgba(18, 10, 13, 0)");
     ctx.fillStyle = ambientGlow;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = "#050506";
+    ctx.fillRect(ROOM.left - 10, ROOM.top - 9, ROOM.right - ROOM.left + 20, ROOM.bottom - ROOM.top + 18);
     const floor = ctx.createLinearGradient(ROOM.left, ROOM.top, ROOM.right, ROOM.bottom);
-    floor.addColorStop(0, "#1a1718");
-    floor.addColorStop(0.55, "#121113");
-    floor.addColorStop(1, "#1a1516");
+    floor.addColorStop(0, "#211b1d");
+    floor.addColorStop(0.5, "#141215");
+    floor.addColorStop(1, "#1c1518");
     ctx.fillStyle = floor;
     ctx.fillRect(ROOM.left, ROOM.top, ROOM.right - ROOM.left, ROOM.bottom - ROOM.top);
-    ctx.strokeStyle = "#675747";
-    ctx.lineWidth = 9;
-    ctx.strokeRect(ROOM.left, ROOM.top, ROOM.right - ROOM.left, ROOM.bottom - ROOM.top);
-    ctx.strokeStyle = "#302923";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(ROOM.left + 12, ROOM.top + 12, ROOM.right - ROOM.left - 24, ROOM.bottom - ROOM.top - 24);
-
-    for (let x = ROOM.left + 18; x < ROOM.right - 15; x += 64) {
-      ctx.beginPath();
-      ctx.strokeStyle = "#ffffff08";
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ROOM.left + 10, ROOM.top + 10, ROOM.right - ROOM.left - 20, ROOM.bottom - ROOM.top - 20);
+    ctx.clip();
+    for (let y = ROOM.top + 35, row = 0; y < ROOM.bottom - 5; y += 37, row++) {
+      ctx.strokeStyle = "#9d85801c";
       ctx.lineWidth = 1;
-      ctx.moveTo(x, ROOM.top + 14);
-      ctx.lineTo(x, ROOM.bottom - 14);
-      ctx.stroke();
-    }
-    for (let y = ROOM.top + 18; y < ROOM.bottom - 15; y += 64) {
       ctx.beginPath();
-      ctx.strokeStyle = "#ffffff07";
-      ctx.moveTo(ROOM.left + 14, y);
-      ctx.lineTo(ROOM.right - 14, y);
+      ctx.moveTo(ROOM.left + 11, y);
+      ctx.lineTo(ROOM.right - 11, y);
       ctx.stroke();
+      const seamOffset = row % 2 ? 44 : 112;
+      for (let x = ROOM.left + seamOffset; x < ROOM.right; x += 152) {
+        ctx.strokeStyle = "#05050766";
+        ctx.beginPath();
+        ctx.moveTo(x, y - 36);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      for (let plank = 0; plank < 4; plank++) {
+        const grainX = ROOM.left + 28 + ((row * 127 + plank * 193) % 735);
+        ctx.strokeStyle = "#c0a1a00b";
+        ctx.beginPath();
+        ctx.moveTo(grainX, y - 7);
+        ctx.lineTo(grainX + 17 + plank * 3, y - 7);
+        ctx.stroke();
+      }
     }
+    ctx.restore();
+
+    ctx.fillStyle = "#21191d";
+    ctx.fillRect(ROOM.left + 8, ROOM.top + 8, ROOM.right - ROOM.left - 16, 38);
+    ctx.fillStyle = "#4a343a";
+    ctx.fillRect(ROOM.left + 9, ROOM.top + 11, ROOM.right - ROOM.left - 18, 2);
+    ctx.fillStyle = "#100e11";
+    ctx.fillRect(ROOM.left + 9, ROOM.top + 42, ROOM.right - ROOM.left - 18, 4);
+    for (let x = ROOM.left + 18; x < ROOM.right - 18; x += 46) {
+      if (x > 425 && x < 535) continue;
+      ctx.strokeStyle = "#a58a8717";
+      ctx.strokeRect(x, ROOM.top + 16, 31, 22);
+      ctx.fillStyle = "#705b5e";
+      ctx.fillRect(x + 4, ROOM.top + 20, 2, 2);
+      ctx.fillRect(x + 25, ROOM.top + 32, 2, 2);
+    }
+
+    ctx.strokeStyle = "#594349";
+    ctx.lineWidth = 15;
+    ctx.strokeRect(ROOM.left, ROOM.top, ROOM.right - ROOM.left, ROOM.bottom - ROOM.top);
+    ctx.strokeStyle = "#94777b55";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(ROOM.left + 10, ROOM.top + 10, ROOM.right - ROOM.left - 20, ROOM.bottom - ROOM.top - 20);
+    ctx.strokeStyle = "#09080a";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(ROOM.left + 13, ROOM.bottom - 28);
+    ctx.lineTo(ROOM.right - 13, ROOM.bottom - 28);
+    ctx.moveTo(ROOM.left + 13, ROOM.top + 50);
+    ctx.lineTo(ROOM.left + 13, ROOM.bottom - 28);
+    ctx.moveTo(ROOM.right - 13, ROOM.top + 50);
+    ctx.lineTo(ROOM.right - 13, ROOM.bottom - 28);
+    ctx.stroke();
+    ctx.strokeStyle = "#73575c";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ROOM.left + 13, ROOM.bottom - 31);
+    ctx.lineTo(ROOM.right - 13, ROOM.bottom - 31);
+    ctx.stroke();
+
+    drawWindow(275, ROOM.top + 12, 109, 27);
+    drawWindow(576, ROOM.top + 12, 109, 27);
+    drawRug();
 
     const doorOpen = fragments.every(fragment => fragment.collected);
-    ctx.fillStyle = doorOpen ? "#be493e" : "#3d3028";
-    ctx.fillRect(445, ROOM.top - 5, 78, 13);
-    ctx.strokeStyle = doorOpen ? "#e17c62" : "#786350";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(445, ROOM.top - 5, 78, 13);
-    ctx.fillStyle = doorOpen ? "#e3a47b" : "#ab865b";
-    ctx.beginPath();
-    ctx.arc(513, ROOM.top + 4, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#09080a";
+    roundedRect(439, ROOM.top - 7, 82, 75, 4);
     ctx.fill();
-    ctx.fillStyle = "#b1a48e";
+    ctx.strokeStyle = doorOpen ? "#b44754" : "#80676a";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = doorOpen ? "#09080b" : "#342528";
+    roundedRect(446, ROOM.top - 2, 68, 65, 2);
+    ctx.fill();
+    ctx.strokeStyle = "#79585d";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (doorOpen) {
+      const doorway = ctx.createLinearGradient(446, ROOM.top, 514, ROOM.top + 60);
+      doorway.addColorStop(0, "#571e2c");
+      doorway.addColorStop(0.5, "#100b10");
+      doorway.addColorStop(1, "#7c2938");
+      ctx.fillStyle = doorway;
+      ctx.fillRect(450, ROOM.top + 2, 60, 57);
+      ctx.fillStyle = "#e39a9650";
+      ctx.beginPath();
+      ctx.ellipse(480, ROOM.top + 48, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = "#120f12";
+      ctx.strokeRect(453, ROOM.top + 5, 26, 23);
+      ctx.strokeRect(481, ROOM.top + 5, 26, 23);
+      ctx.strokeRect(453, ROOM.top + 32, 26, 24);
+      ctx.strokeRect(481, ROOM.top + 32, 26, 24);
+      ctx.fillStyle = "#b29b7b";
+      ctx.beginPath();
+      ctx.arc(504, ROOM.top + 33, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#a48b70";
+      ctx.strokeRect(478, ROOM.top + 27, 12, 11);
+      ctx.beginPath();
+      ctx.arc(484, ROOM.top + 27, 4, Math.PI, 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = doorOpen ? "#d28b8b" : "#bd9d9d";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(doorOpen ? "EXIT →" : "LOCKED", 484, ROOM.top - 12);
+    ctx.fillText(doorOpen ? "ESCAPE" : "SEALED", 480, ROOM.top - 10);
     ctx.textAlign = "left";
 
     furniture.forEach((item, index) => {
       ctx.fillStyle = "#0008";
-      roundedRect(item.x + 5, item.y + 7, item.w, item.h, 5);
+      roundedRect(item.x + 6, item.y + 9, item.w, item.h, 5);
       ctx.fill();
       ctx.fillStyle = item.color;
-      roundedRect(item.x, item.y, item.w, item.h, 4);
+      roundedRect(item.x, item.y, item.w, item.h, index === 2 || index === 3 ? 9 : 3);
       ctx.fill();
-      ctx.strokeStyle = "#786553";
+      ctx.strokeStyle = "#80646a";
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (index === 0 || index === 1) {
-        ctx.fillStyle = "#aa8861";
-        ctx.fillRect(item.x + item.w * 0.78, item.y + item.h * 0.5, 4, 4);
-        ctx.strokeStyle = "#a58a69";
-        ctx.lineWidth = 2;
+      if (index === 0) {
+        ctx.fillStyle = "#533b40";
+        ctx.fillRect(item.x - 4, item.y - 5, item.w + 8, 8);
+        ctx.fillStyle = "#49353a";
+        ctx.fillRect(item.x + 5, item.y + 8, item.w - 10, item.h - 14);
+        ctx.strokeStyle = "#876b6e";
+        ctx.lineWidth = 1;
+        for (let drawer = 0; drawer < 3; drawer++) {
+          const drawerY = item.y + 12 + drawer * 13;
+          ctx.strokeRect(item.x + 11, drawerY, item.w - 22, 11);
+          ctx.fillStyle = "#b19987";
+          ctx.fillRect(item.x + item.w / 2 - 2, drawerY + 4, 4, 3);
+        }
+        ctx.fillStyle = "#1b1518";
+        ctx.fillRect(item.x + 12, item.y + item.h - 6, 5, 10);
+        ctx.fillRect(item.x + item.w - 17, item.y + item.h - 6, 5, 10);
+      } else if (index === 1) {
+        ctx.fillStyle = "#4c373b";
+        ctx.fillRect(item.x - 4, item.y - 5, item.w + 8, 8);
+        ctx.strokeStyle = "#8b686c";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(item.x + 8, item.y + 8, item.w - 16, item.h - 16);
         ctx.beginPath();
-        ctx.moveTo(item.x + 12, item.y + item.h - 8);
-        ctx.lineTo(item.x + item.w - 12, item.y + item.h - 8);
+        ctx.moveTo(item.x + item.w / 2, item.y + 7);
+        ctx.lineTo(item.x + item.w / 2, item.y + item.h - 8);
         ctx.stroke();
+        ctx.strokeStyle = "#a48b77";
+        ctx.beginPath();
+        ctx.moveTo(item.x + 14, item.y + 14);
+        ctx.lineTo(item.x + item.w / 2 - 8, item.y + 29);
+        ctx.moveTo(item.x + item.w / 2 + 8, item.y + 29);
+        ctx.lineTo(item.x + item.w - 14, item.y + 14);
+        ctx.stroke();
+        ctx.fillStyle = "#c2a38a";
+        ctx.fillRect(item.x + item.w / 2 - 5, item.y + item.h / 2, 2, 5);
+        ctx.fillRect(item.x + item.w / 2 + 3, item.y + item.h / 2, 2, 5);
       } else if (index === 2 || index === 3) {
-        ctx.fillStyle = "#81715a";
-        roundedRect(item.x + 9, item.y + 8, item.w - 18, item.h - 17, 8);
+        ctx.fillStyle = "#4a363d";
+        roundedRect(item.x + 9, item.y + 6, item.w - 18, 48, 7);
         ctx.fill();
-        ctx.fillStyle = "#c3ae8b";
-        ctx.fillRect(item.x + item.w - 20, item.y + 31, 6, 6);
-      } else {
-        ctx.fillStyle = "#9d7654";
-        roundedRect(item.x + 17, item.y + 12, item.w - 34, item.h - 26, 6);
-        ctx.fill();
-        ctx.strokeStyle = "#9a7754";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(item.x + 26, item.y + item.h - 13);
-        ctx.lineTo(item.x + 23, item.y + item.h + 10);
-        ctx.moveTo(item.x + item.w - 26, item.y + item.h - 13);
-        ctx.lineTo(item.x + item.w - 23, item.y + item.h + 10);
+        ctx.strokeStyle = "#85666c";
+        ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.fillStyle = "#ddd0b7";
+        ctx.fillStyle = "#342b30";
+        roundedRect(item.x + 15, item.y + 45, item.w - 30, 38, 7);
+        ctx.fill();
+        ctx.strokeStyle = "#72565c";
+        ctx.stroke();
+        ctx.fillStyle = "#5a4148";
+        roundedRect(item.x + 2, item.y + 34, 18, 47, 6);
+        ctx.fill();
+        roundedRect(item.x + item.w - 20, item.y + 34, 18, 47, 6);
+        ctx.fill();
+        ctx.fillStyle = "#a9898799";
+        ctx.beginPath();
+        ctx.arc(item.x + item.w / 2, item.y + 26, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1d171a";
+        ctx.fillRect(item.x + 16, item.y + item.h - 5, 6, 11);
+        ctx.fillRect(item.x + item.w - 22, item.y + item.h - 5, 6, 11);
+      } else {
+        ctx.fillStyle = "#514047";
+        ctx.fillRect(item.x + 12, item.y + 11, item.w - 24, 8);
+        ctx.fillStyle = "#291e23";
+        ctx.fillRect(item.x + 17, item.y + 19, item.w - 34, 27);
+        ctx.strokeStyle = "#94787b";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(item.x + 17, item.y + 19, item.w - 34, 27);
+        ctx.fillStyle = "#c7a8a1";
         ctx.font = "8px monospace";
         ctx.textAlign = "center";
-        ctx.fillText("WIND ME", item.x + item.w / 2, item.y + item.h / 2 + 3);
+        ctx.fillText("WIND ME", item.x + item.w / 2, item.y + 35);
+        ctx.fillStyle = "#9a7b7b";
+        ctx.beginPath();
+        ctx.arc(item.x + item.w / 2, item.y + 14, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#6f555b";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(item.x + 23, item.y + 19);
+        ctx.lineTo(item.x + 21, item.y + item.h + 7);
+        ctx.moveTo(item.x + item.w - 23, item.y + 19);
+        ctx.lineTo(item.x + item.w - 21, item.y + item.h + 7);
+        ctx.stroke();
         ctx.textAlign = "left";
       }
     });
 
-    ctx.fillStyle = "#7d6b54";
+    ctx.fillStyle = "#aa8d90";
     ctx.font = "9px monospace";
     ctx.fillText("MAMA'S ROOM", 107, 225);
     ctx.fillText("SHE USED TO SING", 697, 224);
-    ctx.fillStyle = "#765d4a";
+    ctx.fillStyle = "#4b353b";
     ctx.beginPath();
-    ctx.arc(341, 182, 20, 0, Math.PI * 2);
+    ctx.arc(341, 182, 23, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#171715";
+    ctx.strokeStyle = "#876d72";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#18191e";
     ctx.beginPath();
-    ctx.arc(341, 182, 13, 0, Math.PI * 2);
+    ctx.arc(341, 182, 17, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = "#a9b0ae44";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(336, 169);
+    ctx.lineTo(341, 180);
+    ctx.lineTo(337, 189);
+    ctx.moveTo(341, 180);
+    ctx.lineTo(351, 184);
+    ctx.stroke();
+
+    drawCobweb(ROOM.left + 17, ROOM.top + 17, 39, 0, Math.PI / 2);
+    drawCobweb(ROOM.right - 17, ROOM.top + 17, 39, Math.PI / 2, Math.PI);
+    drawCobweb(ROOM.left + 18, ROOM.bottom - 18, 31, -Math.PI / 2, 0);
+    ctx.strokeStyle = "#b7a3a322";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(270, 246);
+    ctx.lineTo(282, 257);
+    ctx.lineTo(278, 270);
+    ctx.lineTo(290, 284);
+    ctx.moveTo(282, 257);
+    ctx.lineTo(299, 251);
+    ctx.moveTo(278, 270);
+    ctx.lineTo(265, 280);
+    ctx.moveTo(672, 302);
+    ctx.lineTo(661, 315);
+    ctx.lineTo(667, 328);
+    ctx.lineTo(656, 339);
+    ctx.moveTo(661, 315);
+    ctx.lineTo(647, 309);
+    ctx.stroke();
+
     for (let i = 0; i < 7; i++) {
-      ctx.fillStyle = i % 2 ? "#c49062" : "#8d6250";
+      ctx.fillStyle = i % 2 ? "#aa8588" : "#68434a";
       ctx.fillRect(318 + i * 7, 507, 4, 3);
     }
   }

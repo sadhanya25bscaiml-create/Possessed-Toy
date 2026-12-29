@@ -2,7 +2,7 @@
 
 A small, self-contained 2D horror game made with HTML, CSS, and vanilla JavaScript. No build step or package installation is required.
 
-The canvas renders the nursery in JavaScript and uses a fixed-step 60 Hz game loop with interpolated motion and high-DPI canvas scaling.
+The canvas renders a haunted nursery with aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit door. It uses a fixed-step 60 Hz game loop with interpolated motion and high-DPI canvas scaling.
 
 ## Play
 
