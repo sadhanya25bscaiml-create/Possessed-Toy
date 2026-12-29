@@ -7,13 +7,14 @@
   const HEIGHT = 600;
   const LEVEL1_REQUIRED_TRACKS = 3;
   const LEVEL2_REQUIRED_TRACKS = 3;
-  const LEVEL2_TIME_LIMIT_SECONDS = 120;
+  const LEVEL2_TIME_LIMIT_SECONDS = 90;
+  const LEVEL2_TRACK_WINDOW_SECONDS = 8;
   const LEVEL2_AI = Object.freeze({
-    patrolSpeed: 58,
-    stalkSpeed: 92,
-    huntSpeed: 142,
-    stalkRange: 570,
-    huntRange: 245
+    patrolSpeed: 70,
+    stalkSpeed: 110,
+    huntSpeed: 170,
+    stalkRange: 610,
+    huntRange: 280
   });
   const titleScreen = document.getElementById("title-screen");
   const gameDeck = document.getElementById("game-deck");
@@ -40,10 +41,13 @@
   const objectiveText = document.getElementById("objective-text");
   const musicBoxProgress = document.getElementById("music-box-progress");
   const musicBoxCount = document.getElementById("music-box-count");
+  const trackWindowReadout = document.getElementById("track-window-readout");
+  const trackWindowValue = document.getElementById("track-window-value");
   const nightIndicator = document.querySelector(".night-indicator");
   const toast = document.getElementById("toast");
   const scoreValue = document.getElementById("score-value");
   const toyRoomName = document.getElementById("toy-room-name");
+  const playerRoomName = document.getElementById("player-room-name");
   const trackerCells = Array.from(document.querySelectorAll("[data-tracker-room]"));
   const dollImage = new Image();
   dollImage.src = "images/possessed-toy.svg";
@@ -158,10 +162,10 @@
     { x: 282, y: 386, w: 146, h: 82, color: "#382a2d" }
   ];
   const movingBlockers = [
-    { homeX: 330, homeY: 214, x: 330, y: 214, axis: "y", min: 88, max: 274, speed: 54, direction: 1, radius: 15, phase: 0.2 },
-    { homeX: 530, homeY: 226, x: 530, y: 226, axis: "x", min: 530, max: 690, speed: 48, direction: -1, radius: 15, phase: 1.1 },
-    { homeX: 280, homeY: 340, x: 280, y: 340, axis: "x", min: 280, max: 440, speed: 52, direction: 1, radius: 15, phase: 2.3 },
-    { homeX: 655, homeY: 330, x: 655, y: 330, axis: "y", min: 330, max: 365, speed: 45, direction: -1, radius: 15, phase: 3.2 }
+    { homeX: 330, homeY: 214, x: 330, y: 214, axis: "y", min: 88, max: 274, speed: 70, direction: 1, radius: 15, phase: 0.2 },
+    { homeX: 530, homeY: 226, x: 530, y: 226, axis: "x", min: 530, max: 690, speed: 64, direction: -1, radius: 15, phase: 1.1 },
+    { homeX: 280, homeY: 340, x: 280, y: 340, axis: "x", min: 280, max: 440, speed: 68, direction: 1, radius: 15, phase: 2.3 },
+    { homeX: 655, homeY: 330, x: 655, y: 330, axis: "y", min: 330, max: 365, speed: 55, direction: -1, radius: 15, phase: 3.2 }
   ];
   let player = { x: 250, y: 220, angle: -Math.PI / 2, speed: 0 };
   let doll = { x: 810, y: 345, angle: Math.PI / 2, speed: 0 };
@@ -186,6 +190,8 @@
   let flashlight = true;
   let exposure = 0;
   let elapsed = 0;
+  let trackWindowRemaining = 0;
+  let trackWindowActive = false;
   let lastFrame = 0;
   let accumulator = 0;
   let toastTimer;
@@ -193,8 +199,12 @@
   let audioContext;
   let masterGain;
   let ambientOscillators = [];
+  let musicInterval;
+  let musicStep = 0;
   let soundEnabled = true;
   let lastHeartbeat = 0;
+  let toySoundTimer = 0;
+  let lastTimerWarning = 0;
   let shake = 0;
   let lossReason = "";
   let exitHintShown = false;

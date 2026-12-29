@@ -168,8 +168,10 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
 .tracker-cell { width: 21px; height: 13px; display: grid; place-items: center; border: 1px solid #30272a; color: #716a6c; background: #171416; font: 6px "DM Mono", Consolas, monospace; letter-spacing: .03em; transition: border-color .2s, color .2s, background .2s; }
 .tracker-cell.is-active { border-color: #c13946; color: #fff0f0; background: #761c28; box-shadow: 0 0 9px #c1394644; }
 .tracker-readout { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.room-readout, .track-window-readout { display: flex; align-items: baseline; gap: 5px; }
 .tracker-label { color: #888084; font: 7px "DM Mono", Consolas, monospace; letter-spacing: .12em; white-space: nowrap; }
 .tracker-room-name { color: #d2767d; font: 9px "DM Mono", Consolas, monospace; letter-spacing: .04em; white-space: nowrap; }
+.track-window-readout .tracker-room-name { color: #d3b579; }
 .footer-actions { margin-left: auto; display: flex; align-items: center; gap: 15px; }
 .restart-button { min-height: 28px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #493036; color: #b5a9ac; background: #171214; font: 8px "DM Mono", Consolas, monospace; letter-spacing: .08em; cursor: pointer; transition: border-color .18s, background .18s; }
 .restart-button:hover { border-color: var(--red-bright); color: var(--paper); background: #211418; }

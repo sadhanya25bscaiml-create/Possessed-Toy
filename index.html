@@ -95,7 +95,7 @@
 
         <div class="game-footer">
           <p><span class="keycap">W A S D</span> MOVE <span class="footer-divider">/</span> <span class="keycap">F</span> FLASHLIGHT <span class="footer-divider">/</span> <span class="keycap">ESC</span> PAUSE</p>
-          <div class="toy-tracker" id="toy-tracker" role="status" aria-live="polite" aria-atomic="true" aria-label="Possessed toy location">
+          <div class="toy-tracker" id="toy-tracker" role="status" aria-live="polite" aria-atomic="true" aria-label="Player and toy room locations">
             <div class="tracker-map" aria-hidden="true">
               <span class="tracker-cell" data-tracker-room="NW">NW</span>
               <span class="tracker-cell" data-tracker-room="NE">NE</span>
@@ -103,8 +103,18 @@
               <span class="tracker-cell is-active" data-tracker-room="SE">SE</span>
             </div>
             <div class="tracker-readout">
-              <span class="tracker-label">TOY LOCATION</span>
-              <strong class="tracker-room-name" id="toy-room-name">MOTHER'S ROOM</strong>
+              <div class="room-readout">
+                <span class="tracker-label">PLAYER ROOM</span>
+                <strong class="tracker-room-name" id="player-room-name">THE NURSERY</strong>
+              </div>
+              <div class="room-readout">
+                <span class="tracker-label">TOY LOCATION</span>
+                <strong class="tracker-room-name" id="toy-room-name">MOTHER'S ROOM</strong>
+              </div>
+              <div class="track-window-readout" id="track-window-readout" aria-live="off" hidden>
+                <span class="tracker-label">TRACK WINDOW</span>
+                <strong class="tracker-room-name" id="track-window-value">8s</strong>
+              </div>
             </div>
           </div>
           <div class="footer-actions">
