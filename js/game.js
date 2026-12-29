@@ -39,12 +39,31 @@
     HUNT: "HUNT",
     FROZEN: "FROZEN"
   });
-  const TOY_PATROL_ROUTE = [
-    { room: "SE", x: 590, y: 350 },
-    { room: "NE", x: 780, y: 230 },
-    { room: "NW", x: 150, y: 240 },
-    { room: "SW", x: 360, y: 470 },
-    { room: "SE", x: 810, y: 350 }
+  const TOY_PATROL_PATTERNS = [
+    [
+      { room: "SE", x: 590, y: 350 },
+      { room: "NE", x: 780, y: 230 },
+      { room: "NW", x: 150, y: 240 },
+      { room: "SW", x: 360, y: 470 }
+    ],
+    [
+      { room: "NW", x: 150, y: 150 },
+      { room: "NE", x: 800, y: 190 },
+      { room: "SE", x: 810, y: 460 },
+      { room: "SW", x: 170, y: 470 }
+    ],
+    [
+      { room: "NE", x: 780, y: 150 },
+      { room: "SW", x: 150, y: 470 },
+      { room: "NW", x: 160, y: 250 },
+      { room: "SE", x: 810, y: 350 }
+    ],
+    [
+      { room: "SW", x: 170, y: 390 },
+      { room: "SE", x: 800, y: 470 },
+      { room: "NW", x: 150, y: 250 },
+      { room: "NE", x: 790, y: 240 }
+    ]
   ];
   const ROOM_LINKS = [
     { a: "NW", b: "NE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[0] },
@@ -87,6 +106,7 @@
   let currentPlayerRoom = "NW";
   let currentDollRoom = "SE";
   let dollMode = TOY_MODE.PATROL;
+  let patrolPatternIndex = 0;
   let patrolIndex = 0;
   let patrolPause = 0;
   let gameState = GAME_STATE.MENU;
@@ -252,6 +272,7 @@
     previousDoll = { ...doll };
     currentPlayerRoom = "NW";
     currentDollRoom = "SE";
+    patrolPatternIndex = 0;
     patrolIndex = 0;
     patrolPause = 0;
     setToyMode(TOY_MODE.PATROL);
@@ -423,14 +444,21 @@
     let target;
     let speed;
     if (mode === TOY_MODE.PATROL) {
-      const waypoint = TOY_PATROL_ROUTE[patrolIndex];
+      const pattern = TOY_PATROL_PATTERNS[patrolPatternIndex];
+      const waypoint = pattern[patrolIndex];
       const atWaypoint = roomAt(doll.x, doll.y) === waypoint.room &&
         Math.hypot(waypoint.x - doll.x, waypoint.y - doll.y) < 14;
       if (atWaypoint) {
         if (patrolPause === 0) patrolPause = 0.65 + (patrolIndex % 3) * 0.4;
         patrolPause = Math.max(0, patrolPause - delta);
         doll.speed = 0;
-        if (patrolPause === 0) patrolIndex = (patrolIndex + 1) % TOY_PATROL_ROUTE.length;
+        if (patrolPause === 0) {
+          patrolIndex += 1;
+          if (patrolIndex === pattern.length) {
+            patrolPatternIndex = (patrolPatternIndex + 1) % TOY_PATROL_PATTERNS.length;
+            patrolIndex = 0;
+          }
+        }
         return { distance, sameRoom, frozen: false };
       }
       patrolPause = 0;
