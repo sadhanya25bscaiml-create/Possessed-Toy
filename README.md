@@ -17,7 +17,7 @@ Open `index.html` in a modern browser. For the best experience, turn on your sou
 
 Watch the highlighted tracker cell and room name to identify the toy's location. In Level 1, enter its room for 100 points, once per distinct toy visit. Correct and incorrect room entries show animated feedback.
 
-After completing Level 1, Continue starts Level 2. Collect all three music-box pieces across the connected rooms, then reach the exit while avoiding the faster toy. In either level, **F** toggles the flashlight; its beam can freeze the toy nearby. Player and toy collide with room walls, furniture, and one another. If caught in Level 2, press **Enter** to try again or **M** to return to the training menu.
+After completing Level 1, Continue starts Level 2. In Level 2, correctly track the toy on three distinct room visits, collect all three music-box pieces, and reach the exit within two minutes. The toy changes routes unpredictably and moves faster; moving room blockers collide with the player and toy. In either level, **F** toggles the flashlight; its beam can freeze the toy nearby. If caught or out of time in Level 2, press **Enter** to try again or **M** to return to the training menu.
 
 The game uses explicit `MENU`, `PLAYING`, `PAUSED`, `WIN`, and `LOSE` states. The title, pause, and end screens follow the active state.
 
