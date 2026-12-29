@@ -193,13 +193,6 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
 @media (max-width: 640px) {
   .game-shell { width: min(100% - 28px, 520px); }
 
-  @media (max-width: 360px) {
-    .game-hud { padding: 0 6px; }
-    .game-hud .hud-group { gap: 3px; }
-    .game-hud .hud-score { min-width: 22px; padding-left: 4px; }
-    .game-hud .hud-score:not(.music-box-progress) .hud-label { display: none; }
-    .game-hud .hud-label, .game-hud .fragment-count, .game-hud .hud-score, .night-indicator, #flashlight-status { white-space: nowrap; }
-  }
   .masthead { height: 58px; }
   .edition { max-width: 130px; font-size: 7px; text-align: center; }
   .sound-toggle { gap: 5px; font-size: 8px; }
@@ -252,6 +245,14 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
 @media (max-width: 380px) {
   .edition { display: none; }
   .game-deck { font-size: 9px; }
+  .game-hud { padding: 0 6px; }
+  .game-hud .hud-group { gap: 2px; }
+  .game-hud .hud-score { min-width: 18px; padding-left: 3px; }
+  .game-hud .hud-score:not(.music-box-progress) .hud-label { display: none; }
+  .game-hud .fragment-count { font-size: 9px; }
+  .game-hud .night-indicator { font-size: 6px; letter-spacing: .02em; }
+  .game-hud .battery .hud-label { display: none; }
+  .game-hud .hud-label, .game-hud .fragment-count, .game-hud .hud-score, .night-indicator, #flashlight-status { white-space: nowrap; }
   .start-screen { padding: 8px; }
   .start-card { padding: 10px 14px 9px; }
   .dossier-stamp { padding: 3px 6px; font-size: 6px; }
