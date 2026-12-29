@@ -8,19 +8,27 @@
       <stop offset="0" stop-color="#ded0b6"/>
       <stop offset="1" stop-color="#9b856b"/>
     </radialGradient>
+    <filter id="eye-glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
   </defs>
   <path fill="#46382e" d="M31 46Q19 18 35 10q10-6 17 8 14-18 27-6 13 12 7 36l9 21H25z"/>
   <path fill="#241e1c" d="M35 35q-9-17 2-21 8-2 12 15 7-13 17-17 10-3 10 9l-6 19z"/>
   <path fill="url(#face)" stroke="#554638" stroke-width="2" d="M60 26q25 0 28 27l-4 20q-9 17-27 13-19-2-25-21l1-21q5-17 27-18z"/>
   <path fill="#4e2825" d="M44 46q7-8 16 0-8 5-16 0m19 0q9-9 17-1-7 7-17 1"/>
-  <ellipse cx="53" cy="45" fill="#e26852" rx="3" ry="2"/>
-  <ellipse cx="71" cy="45" fill="#e26852" rx="3" ry="2"/>
-  <circle cx="53" cy="45" r="1" fill="#170f0e"/>
-  <circle cx="71" cy="45" r="1" fill="#170f0e"/>
-  <path fill="none" stroke="#594033" stroke-linecap="round" stroke-width="2" d="M56 62q7-8 14 0"/>
-  <path fill="none" stroke="#795046" stroke-width="1" d="m40 53-6 13m49-13 6 13"/>
+  <ellipse cx="53" cy="45" fill="#f12e35" opacity=".85" filter="url(#eye-glow)" rx="5" ry="4"/>
+  <ellipse cx="71" cy="45" fill="#f12e35" opacity=".85" filter="url(#eye-glow)" rx="5" ry="4"/>
+  <ellipse cx="53" cy="45" fill="#ff5149" rx="3" ry="2.5"/>
+  <ellipse cx="71" cy="45" fill="#ff5149" rx="3" ry="2.5"/>
+  <circle cx="53" cy="45" r="1.3" fill="#170f0e"/>
+  <circle cx="71" cy="45" r="1.3" fill="#170f0e"/>
+  <path fill="#351a1c" stroke="#594033" stroke-width="1.5" d="M53 61q7-5 16 0l-2 8q-6 3-12 0z"/>
+  <path fill="#d5c2a8" d="m56 61 3 1-1 3-2-1zm7 1 3-1v3l-3 1z"/>
+  <path fill="none" stroke="#60433b" stroke-width="1.5" d="m64 29-5 10 4 5-8 7m-15 2-6 13m49-13 6 13"/>
   <path fill="url(#cloth)" stroke="#3d342d" stroke-width="3" d="m39 79-15 12 7 47q28 10 58 0l7-47-16-12q-11 12-21 12T39 79z"/>
   <path fill="#7a433b" d="m40 85 19 8 19-8 9 12-9 15H40l-8-15z"/>
   <path fill="#3d302a" d="m36 134-7 8q15 7 29-1v-6m19-1v7q14 8 26 0l-7-8z"/>
   <path fill="#d0b99b" opacity=".45" d="m47 106 3 10m21-10-2 9"/>
+  <path fill="none" stroke="#2d2324" stroke-width="2" stroke-dasharray="2 3" d="M42 91q17 8 34 0m-18 7v34"/>
+  <path fill="#242024" d="m36 133 7 2-5 7-7 1zm40 1 7-2 5 9-8-1z"/>
 </svg>

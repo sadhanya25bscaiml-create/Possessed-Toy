@@ -2,7 +2,7 @@
 
 A small, self-contained 2D horror game made with HTML, CSS, and vanilla JavaScript. No build step or package installation is required.
 
-The canvas renders a four-room haunted house with connected doorways, aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit. The player is blocked by room walls, while the toy follows routes through the passages. It uses a fixed-step 60 Hz game loop with interpolated motion and high-DPI canvas scaling.
+The canvas renders a four-room haunted house with connected doorways, aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit. The player is blocked by room walls, while the toy autonomously patrols the house, stalks nearby players, hunts at close range, and freezes in the flashlight beam. It uses a fixed-step 60 Hz game loop with interpolated motion and high-DPI canvas scaling.
 
 ## Play
 
@@ -24,5 +24,5 @@ The game uses explicit `MENU`, `PLAYING`, `PAUSED`, `WIN`, and `LOSE` states. Th
 - `index.html` — game page and interface
 - `css/` — responsive game styling
 - `js/` — game loop, controls, and synthesized sound
-- `images/` — original possessed-toy illustration
+- `images/` — original player and possessed-toy illustrations
 - `audio/` — notes on the procedural audio implementation

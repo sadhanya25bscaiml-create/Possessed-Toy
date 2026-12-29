@@ -16,6 +16,8 @@
   const toast = document.getElementById("toast");
   const dollImage = new Image();
   dollImage.src = "images/possessed-toy.svg";
+  const playerImage = new Image();
+  playerImage.src = "images/player-character.svg";
 
   const ROOM = { left: 76, top: 63, right: 884, bottom: 542 };
   const DIVIDER = { x: 480, y: 302, thickness: 12, passageHalfWidth: 36 };
@@ -29,6 +31,19 @@
     SW: "THE PLAYROOM",
     SE: "MOTHER'S ROOM"
   };
+  const TOY_MODE = Object.freeze({
+    PATROL: "PATROL",
+    STALK: "STALK",
+    HUNT: "HUNT",
+    FROZEN: "FROZEN"
+  });
+  const TOY_PATROL_ROUTE = [
+    { room: "SE", x: 590, y: 350 },
+    { room: "NE", x: 780, y: 230 },
+    { room: "NW", x: 150, y: 240 },
+    { room: "SW", x: 360, y: 470 },
+    { room: "SE", x: 810, y: 350 }
+  ];
   const ROOM_LINKS = [
     { a: "NW", b: "NE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[0] },
     { a: "SW", b: "SE", axis: "vertical", x: DIVIDER.x, y: VERTICAL_PASSAGES[1] },
@@ -64,11 +79,14 @@
     { x: 282, y: 386, w: 146, h: 82, color: "#382a2d" }
   ];
   let player = { x: 250, y: 220, angle: -Math.PI / 2, speed: 0 };
-  let doll = { x: 810, y: 345, angle: Math.PI / 2 };
+  let doll = { x: 810, y: 345, angle: Math.PI / 2, speed: 0 };
   let previousPlayer = { ...player };
   let previousDoll = { ...doll };
   let currentPlayerRoom = "NW";
   let currentDollRoom = "SE";
+  let dollMode = TOY_MODE.PATROL;
+  let patrolIndex = 0;
+  let patrolPause = 0;
   let gameState = GAME_STATE.MENU;
   let flashlight = true;
   let exposure = 0;
@@ -157,6 +175,7 @@
       throw new Error(`Invalid game state transition: ${gameState} -> ${nextState}`);
     }
     gameState = nextState;
+    if (gameState !== GAME_STATE.PLAYING) player.speed = 0;
     titleScreen.hidden = gameState !== GAME_STATE.MENU;
     pausedScreen.hidden = gameState !== GAME_STATE.PAUSED;
     const finished = gameState === GAME_STATE.WIN || gameState === GAME_STATE.LOSE;
@@ -172,6 +191,11 @@
         ? "Some things should stay asleep."
         : "Some toys don't like being left behind.";
     }
+  }
+
+  function setToyMode(nextMode) {
+    dollMode = nextMode;
+    canvasWrap.dataset.toyMode = nextMode;
   }
 
   function updateHud() {
@@ -211,11 +235,14 @@
   function startGame() {
     fragments.forEach(fragment => { fragment.collected = false; });
     player = { x: 250, y: 220, angle: -Math.PI / 2, speed: 0 };
-    doll = { x: 810, y: 345, angle: Math.PI / 2 };
+    doll = { x: 810, y: 345, angle: Math.PI / 2, speed: 0 };
     previousPlayer = { ...player };
     previousDoll = { ...doll };
     currentPlayerRoom = "NW";
     currentDollRoom = "SE";
+    patrolIndex = 0;
+    patrolPause = 0;
+    setToyMode(TOY_MODE.PATROL);
     flashlight = true;
     exposure = 0;
     elapsed = 0;
@@ -305,6 +332,23 @@
     return { x: link.x, y: link.y + (south ? offset : -offset) };
   }
 
+  function targetInRoom(entity, destinationRoom, destination, radius) {
+    const currentRoom = roomAt(entity.x, entity.y);
+    if (currentRoom === destinationRoom) return destination;
+    const route = routeBetweenRooms(currentRoom, destinationRoom);
+    if (!route.length) return destination;
+
+    const { link, nextRoom } = route[0];
+    const tolerance = DIVIDER.passageHalfWidth - radius - 2;
+    if (link.axis === "vertical" && Math.abs(entity.y - link.y) > tolerance) {
+      return { x: entity.x, y: link.y };
+    }
+    if (link.axis === "horizontal" && Math.abs(entity.x - link.x) > tolerance) {
+      return { x: link.x, y: entity.y };
+    }
+    return doorwayTarget(link, nextRoom);
+  }
+
   function canOccupy(x, y, radius) {
     if (x < ROOM.left + radius + 2 || x > ROOM.right - radius - 2 ||
         y < ROOM.top + radius - 1 || y > ROOM.bottom - radius - 2) return false;
@@ -338,6 +382,69 @@
     if (canOccupy(entity.x, nextY, radius)) entity.y = nextY;
   }
 
+  function moveToy(delta, playerRoom, collectedCount) {
+    const dx = player.x - doll.x;
+    const dy = player.y - doll.y;
+    const distance = Math.hypot(dx, dy);
+    const dollRoom = roomAt(doll.x, doll.y);
+    const sameRoom = dollRoom === playerRoom;
+    const frozen = flashlight && sameRoom && distance < 320 && isLit(doll.x, doll.y);
+    if (frozen) {
+      setToyMode(TOY_MODE.FROZEN);
+      doll.speed = 0;
+      return { distance, sameRoom, frozen };
+    }
+
+    const mode = collectedCount === fragments.length
+      ? TOY_MODE.HUNT
+      : sameRoom && distance < 165
+        ? TOY_MODE.HUNT
+        : distance < 390
+          ? TOY_MODE.STALK
+          : TOY_MODE.PATROL;
+    if (mode !== dollMode) {
+      patrolPause = 0;
+      setToyMode(mode);
+    }
+
+    let target;
+    let speed;
+    if (mode === TOY_MODE.PATROL) {
+      const waypoint = TOY_PATROL_ROUTE[patrolIndex];
+      const atWaypoint = roomAt(doll.x, doll.y) === waypoint.room &&
+        Math.hypot(waypoint.x - doll.x, waypoint.y - doll.y) < 14;
+      if (atWaypoint) {
+        if (patrolPause === 0) patrolPause = 0.65 + (patrolIndex % 3) * 0.4;
+        patrolPause = Math.max(0, patrolPause - delta);
+        doll.speed = 0;
+        if (patrolPause === 0) patrolIndex = (patrolIndex + 1) % TOY_PATROL_ROUTE.length;
+        return { distance, sameRoom, frozen: false };
+      }
+      patrolPause = 0;
+      target = targetInRoom(doll, waypoint.room, waypoint, DOLL_RADIUS);
+      speed = 29;
+    } else {
+      patrolPause = 0;
+      target = targetInRoom(doll, playerRoom, player, DOLL_RADIUS);
+      speed = mode === TOY_MODE.HUNT ? 68 : 38;
+    }
+
+    const targetX = target.x - doll.x;
+    const targetY = target.y - doll.y;
+    const targetDistance = Math.hypot(targetX, targetY);
+    if (targetDistance > 0) {
+      doll.angle = Math.atan2(targetY, targetX);
+      const step = Math.min(speed * delta, targetDistance);
+      const previousX = doll.x;
+      const previousY = doll.y;
+      moveEntity(doll, targetX / targetDistance * step, targetY / targetDistance * step, DOLL_RADIUS);
+      doll.speed = Math.hypot(doll.x - previousX, doll.y - previousY) > 0.001 ? 1 : 0;
+    } else {
+      doll.speed = 0;
+    }
+    return { distance, sameRoom, frozen: false };
+  }
+
   function update(delta) {
     elapsed += delta;
     const moveX = (keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0);
@@ -346,9 +453,11 @@
     if (length > 0) {
       const normalizedX = moveX / length;
       const normalizedY = moveY / length;
+      const previousX = player.x;
+      const previousY = player.y;
       moveEntity(player, normalizedX * 155 * delta, normalizedY * 155 * delta, PLAYER_RADIUS);
       player.angle = Math.atan2(normalizedY, normalizedX);
-      player.speed = 1;
+      player.speed = Math.hypot(player.x - previousX, player.y - previousY) > 0.001 ? 1 : 0;
     } else {
       player.speed = 0;
     }
@@ -375,37 +484,7 @@
       return;
     }
 
-    const dx = player.x - doll.x;
-    const dy = player.y - doll.y;
-    const distance = Math.hypot(dx, dy);
-    const dollRoom = roomAt(doll.x, doll.y);
-    const sameRoom = dollRoom === playerRoom;
-    const frozen = flashlight && sameRoom && distance < 320 && isLit(doll.x, doll.y);
-    if (!frozen) {
-      const pursuitSpeed = collectedCount === fragments.length ? 58 : 39;
-      let target = player;
-      if (dollRoom !== playerRoom) {
-        const route = routeBetweenRooms(dollRoom, playerRoom);
-        if (route.length) {
-          const { link, nextRoom } = route[0];
-          target = doorwayTarget(link, nextRoom);
-          const alignmentTolerance = DIVIDER.passageHalfWidth - DOLL_RADIUS - 2;
-          if (link.axis === "vertical" && Math.abs(doll.y - link.y) > alignmentTolerance) {
-            target = { x: doll.x, y: link.y };
-          } else if (link.axis === "horizontal" && Math.abs(doll.x - link.x) > alignmentTolerance) {
-            target = { x: link.x, y: doll.y };
-          }
-        }
-      }
-      const targetX = target.x - doll.x;
-      const targetY = target.y - doll.y;
-      const targetDistance = Math.hypot(targetX, targetY);
-      const step = Math.min(pursuitSpeed * delta, targetDistance);
-      if (targetDistance > 0) {
-        doll.angle = Math.atan2(targetY, targetX);
-        moveEntity(doll, targetX / targetDistance * step, targetY / targetDistance * step, DOLL_RADIUS);
-      }
-    }
+    const { distance, sameRoom, frozen } = moveToy(delta, playerRoom, collectedCount);
     const updatedDollRoom = roomAt(doll.x, doll.y);
     if (updatedDollRoom !== currentDollRoom) {
       currentDollRoom = updatedDollRoom;
@@ -917,9 +996,9 @@
     ctx.restore();
   }
 
-  function drawCharacter(x, y, angle, isDoll) {
+  function drawCharacter(x, y, angle, isDoll, bob) {
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x, y + (bob || 0));
     ctx.fillStyle = "#0008";
     ctx.beginPath();
     ctx.ellipse(0, 12, 12, 5, 0, 0, Math.PI * 2);
@@ -927,6 +1006,9 @@
     if (isDoll && dollImage.complete && dollImage.naturalWidth) {
       ctx.rotate(angle - Math.PI / 2);
       ctx.drawImage(dollImage, -22, -28, 44, 55);
+    } else if (!isDoll && playerImage.complete && playerImage.naturalWidth) {
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.drawImage(playerImage, -17, -22, 34, 44);
     } else if (!isDoll) {
       ctx.rotate(angle);
       ctx.fillStyle = "#d7ccb8";
@@ -997,8 +1079,10 @@
     fragments.forEach(drawFragment);
     const distance = Math.hypot(renderDoll.x - renderPlayer.x, renderDoll.y - renderPlayer.y);
     const visibleDoll = roomAt(renderDoll.x, renderDoll.y) === roomAt(renderPlayer.x, renderPlayer.y);
-    if (visibleDoll && (distance < 290 || !flashlight)) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true);
-    drawCharacter(renderPlayer.x, renderPlayer.y, renderPlayer.angle, false);
+    const toyBob = doll.speed ? Math.sin(elapsed * 11 + 1.7) * 1.5 : 0;
+    if (visibleDoll && (distance < 290 || !flashlight)) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true, toyBob);
+    const walkBob = player.speed ? Math.sin(elapsed * 13) * 1.2 : 0;
+    drawCharacter(renderPlayer.x, renderPlayer.y, renderPlayer.angle, false, walkBob);
     drawDarkness(renderPlayer);
     ctx.restore();
 
@@ -1085,6 +1169,7 @@
   window.addEventListener("resize", resizeCanvas, { passive: true });
   resizeCanvas();
   setGameState(GAME_STATE.MENU);
+  setToyMode(TOY_MODE.PATROL);
   updateHud();
   requestAnimationFrame(frame);
 })();
