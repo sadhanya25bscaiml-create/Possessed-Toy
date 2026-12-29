@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0c">
+  <meta name="description" content="Find the lost music-box pieces before the possessed toy finds you.">
+  <title>The Last Lullaby — A Tiny Horror Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <a class="wordmark" href="#" aria-label="The Last Lullaby home">NIGHT<span>LIGHT</span><i>®</i></a>
+      <p class="edition">A BEDTIME STORY, GONE WRONG <span>·</span> NO. 001</p>
+      <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Turn sound off" aria-pressed="true">
+        <span class="sound-icon" aria-hidden="true">♫</span><span class="sound-label">SOUND ON</span>
+      </button>
+    </header>
+
+    <section class="game-section" aria-label="The Last Lullaby horror game">
+      <div class="game-heading">
+        <div>
+          <p class="eyebrow"><span class="live-dot"></span> YOU REALLY SHOULDN'T BE HERE</p>
+          <h1>The Last <span>Lullaby</span></h1>
+        </div>
+        <p class="game-deck">It only moves when<br>you aren't looking.</p>
+      </div>
+
+      <div class="game-frame">
+        <div class="game-hud" aria-label="Game status">
+          <div class="hud-group">
+            <span class="hud-label">MUSIC BOX</span>
+            <span class="fragment-count" id="fragment-count">0 <span>/ 3</span></span>
+          </div>
+          <div class="night-indicator"><span class="live-dot"></span><span id="status-text">NIGHT 01 · 3:17 AM</span></div>
+          <div class="hud-group battery">
+            <span class="hud-label">FLASHLIGHT</span>
+            <span id="flashlight-status">ON <span class="battery-light"></span></span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="game-canvas" width="960" height="600" aria-label="Top-down haunted bedroom. Use WASD or the arrow keys to move, and F to toggle your flashlight.">
+            Your browser does not support the canvas needed to play this game.
+          </canvas>
+          <div class="vignette" aria-hidden="true"></div>
+          <div class="screen-noise" aria-hidden="true"></div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+          <div class="start-screen" id="start-screen">
+            <div class="start-card">
+              <span class="dossier-stamp">A NIGHTLIGHT ORIGINAL</span>
+              <p class="start-overline">THE NURSERY ISN'T EMPTY.</p>
+              <h2>She wants<br>her lullaby back.</h2>
+              <p class="start-copy">Find the three music-box pieces.<br>Get to the door. Don't let her get close.</p>
+              <button class="play-button" id="play-button" type="button"><span>ENTER THE NURSERY</span><span aria-hidden="true">↗</span></button>
+              <div class="controls-note"><span>W A S D</span> MOVE <i>·</i> <span>F</span> LIGHT <i>·</i> <span>ESC</span> PAUSE</div>
+            </div>
+            <span class="corner-note">PROPERTY OF THE HOUSE<br>EST. 1987 · PLEASE RETURN</span>
+          </div>
+
+          <div class="end-screen" id="end-screen" hidden>
+            <div class="start-card end-card">
+              <span class="dossier-stamp" id="end-stamp">CASE CLOSED</span>
+              <p class="start-overline" id="end-overline">YOU MADE IT OUT.</p>
+              <h2 id="end-title">The song<br>is over.</h2>
+              <p class="start-copy" id="end-copy">Some things should stay asleep.</p>
+              <button class="play-button" id="replay-button" type="button"><span>PLAY AGAIN</span><span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+
+          <div class="paused-screen" id="paused-screen" hidden>
+            <div class="paused-card"><span class="dossier-stamp">TIME IS HOLDING ITS BREATH</span><h2>Paused.</h2><p>Press <kbd>ESC</kbd> when you're ready.</p></div>
+          </div>
+        </div>
+
+        <div class="game-footer">
+          <p><span class="keycap">W A S D</span> MOVE <span class="footer-divider">/</span> <span class="keycap">F</span> FLASHLIGHT <span class="footer-divider">/</span> <span class="keycap">ESC</span> PAUSE</p>
+          <p class="objective" id="objective-text">FIND THE PIECES. FIND THE EXIT.</p>
+        </div>
+      </div>
+      <p class="below-note">BEST PLAYED IN THE DARK <span>—</span> HEADPHONES HIGHLY ENCOURAGED</p>
+    </section>
+
+    <footer class="site-footer">
+      <span>AN INTERACTIVE NIGHTMARE FOR ONE.</span>
+      <span>NOTHING HERE IS REAL. <i>PROBABLY.</i></span>
+      <span class="footer-mark">NL<span>®</span> 2025</span>
+    </footer>
+  </main>
+  <script src="js/game.js"></script>
+</body>
+</html>
