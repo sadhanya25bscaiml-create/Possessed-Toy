@@ -81,6 +81,18 @@
 
         <div class="game-footer">
           <p><span class="keycap">W A S D</span> MOVE <span class="footer-divider">/</span> <span class="keycap">F</span> FLASHLIGHT <span class="footer-divider">/</span> <span class="keycap">ESC</span> PAUSE</p>
+          <div class="toy-tracker" id="toy-tracker" role="status" aria-live="polite" aria-atomic="true" aria-label="Possessed toy location">
+            <div class="tracker-map" aria-hidden="true">
+              <span class="tracker-cell" data-tracker-room="NW">NW</span>
+              <span class="tracker-cell" data-tracker-room="NE">NE</span>
+              <span class="tracker-cell" data-tracker-room="SW">SW</span>
+              <span class="tracker-cell is-active" data-tracker-room="SE">SE</span>
+            </div>
+            <div class="tracker-readout">
+              <span class="tracker-label">TOY LOCATION</span>
+              <strong class="tracker-room-name" id="toy-room-name">MOTHER'S ROOM</strong>
+            </div>
+          </div>
           <div class="footer-actions">
             <p class="objective" id="objective-text">FIND THE PIECES. FIND THE EXIT.</p>
             <button class="restart-button" id="restart-button" type="button" aria-label="Restart game" title="Restart game"><span aria-hidden="true">↻</span><span class="restart-label">RESTART</span></button>

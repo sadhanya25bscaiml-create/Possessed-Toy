@@ -14,6 +14,8 @@
   const flashlightStatus = document.getElementById("flashlight-status");
   const objectiveText = document.getElementById("objective-text");
   const toast = document.getElementById("toast");
+  const toyRoomName = document.getElementById("toy-room-name");
+  const trackerCells = Array.from(document.querySelectorAll("[data-tracker-room]"));
   const dollImage = new Image();
   dollImage.src = "images/possessed-toy.svg";
   const playerImage = new Image();
@@ -198,6 +200,16 @@
     canvasWrap.dataset.toyMode = nextMode;
   }
 
+  function updateToyTracker(room) {
+    toyRoomName.textContent = ROOM_NAMES[room];
+    trackerCells.forEach(cell => {
+      const isActive = cell.dataset.trackerRoom === room;
+      cell.classList.toggle("is-active", isActive);
+      if (isActive) cell.setAttribute("aria-current", "location");
+      else cell.removeAttribute("aria-current");
+    });
+  }
+
   function updateHud() {
     const collected = fragments.filter(fragment => fragment.collected).length;
     fragmentCount.innerHTML = `${collected} <span>/ 3</span>`;
@@ -254,6 +266,7 @@
     setGameState(GAME_STATE.PLAYING);
     canvasWrap.dataset.playerRoom = currentPlayerRoom;
     canvasWrap.dataset.dollRoom = currentDollRoom;
+    updateToyTracker(currentDollRoom);
     canvas.focus({ preventScroll: true });
     updateHud();
     showToast("SHE CAN HEAR YOU.");
@@ -489,6 +502,7 @@
     if (updatedDollRoom !== currentDollRoom) {
       currentDollRoom = updatedDollRoom;
       canvasWrap.dataset.dollRoom = currentDollRoom;
+      updateToyTracker(currentDollRoom);
     }
 
     if (sameRoom && distance < 52 && !frozen) exposure += delta;
@@ -1170,6 +1184,7 @@
   resizeCanvas();
   setGameState(GAME_STATE.MENU);
   setToyMode(TOY_MODE.PATROL);
+  updateToyTracker(currentDollRoom);
   updateHud();
   requestAnimationFrame(frame);
 })();
