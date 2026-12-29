@@ -162,10 +162,10 @@
     { x: 282, y: 386, w: 146, h: 82, color: "#382a2d" }
   ];
   const movingBlockers = [
-    { homeX: 330, homeY: 214, x: 330, y: 214, axis: "y", min: 88, max: 274, speed: 70, direction: 1, radius: 15, phase: 0.2 },
-    { homeX: 530, homeY: 226, x: 530, y: 226, axis: "x", min: 530, max: 690, speed: 64, direction: -1, radius: 15, phase: 1.1 },
-    { homeX: 280, homeY: 340, x: 280, y: 340, axis: "x", min: 280, max: 440, speed: 68, direction: 1, radius: 15, phase: 2.3 },
-    { homeX: 655, homeY: 330, x: 655, y: 330, axis: "y", min: 330, max: 365, speed: 55, direction: -1, radius: 15, phase: 3.2 }
+    { homeX: 330, homeY: 214, x: 330, y: 214, axis: "y", min: 88, max: 274, speed: 70, direction: 1, radius: 15, phase: 0.2, soundCooldown: 0 },
+    { homeX: 530, homeY: 226, x: 530, y: 226, axis: "x", min: 530, max: 690, speed: 64, direction: -1, radius: 15, phase: 1.1, soundCooldown: 0 },
+    { homeX: 280, homeY: 340, x: 280, y: 340, axis: "x", min: 280, max: 440, speed: 68, direction: 1, radius: 15, phase: 2.3, soundCooldown: 0 },
+    { homeX: 655, homeY: 330, x: 655, y: 330, axis: "y", min: 330, max: 365, speed: 55, direction: -1, radius: 15, phase: 3.2, soundCooldown: 0 }
   ];
   let player = { x: 250, y: 220, angle: -Math.PI / 2, speed: 0 };
   let doll = { x: 810, y: 345, angle: Math.PI / 2, speed: 0 };
@@ -205,6 +205,7 @@
   let lastHeartbeat = 0;
   let toySoundTimer = 0;
   let lastTimerWarning = 0;
+  let trackWindowWarningPlayed = false;
   let shake = 0;
   let lossReason = "";
   let exitHintShown = false;
@@ -241,6 +242,23 @@
     oscillator.stop(audioContext.currentTime + (delay || 0) + duration);
   }
 
+  function playMusicNote() {
+    if (!soundEnabled || !audioContext || !masterGain) return;
+    const notes = [110, 146.83, 164.81, 130.81, 196, 155.56, 116.54, 174.61];
+    const frequency = notes[musicStep % notes.length];
+    playTone(frequency, 0.95, "sine", 0.018);
+    if (musicStep % 3 === 1) playTone(frequency * 2.01, 0.24, "triangle", 0.014, 0.35);
+    if (currentLevel === 2 && Math.random() < 0.25) {
+      playTone(frequency * 1.49, 0.18, "sine", 0.01, 0.62);
+    }
+    musicStep += 1;
+  }
+
+  function playToyRoomSound() {
+    playTone(392, 0.2, "triangle", 0.035);
+    playTone(233, 0.32, "sine", 0.026, 0.1);
+  }
+
   function startAudio() {
     if (!soundEnabled) return;
     const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
@@ -248,6 +266,7 @@
       soundEnabled = false;
       document.querySelector("#sound-toggle .sound-label").textContent = "SOUND OFF";
       document.getElementById("sound-toggle").setAttribute("aria-pressed", "false");
+      document.getElementById("sound-toggle").setAttribute("aria-label", "Turn sound on");
       showToast("AUDIO ISN'T SUPPORTED IN THIS BROWSER");
       return;
     }
@@ -269,6 +288,9 @@
       });
     }
     if (audioContext.state === "suspended") audioContext.resume();
+    window.clearInterval(musicInterval);
+    musicInterval = window.setInterval(playMusicNote, currentLevel === 2 ? 1150 : 1750);
+    playMusicNote();
   }
 
   function showToast(message, feedback = "") {
@@ -320,6 +342,9 @@
     score = 0;
     fragments.forEach(fragment => { fragment.collected = false; });
     currentDollRoom = roomAt(doll.x, doll.y);
+    playerRoomName.textContent = ROOM_NAMES[currentPlayerRoom];
+    trackWindowRemaining = 0;
+    trackWindowActive = false;
     canvasWrap.dataset.level = "1";
     canvasWrap.dataset.dollRoom = currentDollRoom;
     updateToyTracker(currentDollRoom);
@@ -363,7 +388,7 @@
         endStamp.textContent = "LEVEL 2 COMPLETE";
         endOverline.textContent = "YOU ESCAPED THE HUNT.";
         endTitle.innerHTML = "THE HOUSE<br>IS QUIET.";
-        endCopy.textContent = "You tracked the toy three times, found every music-box piece, and escaped before dawn.";
+        endCopy.textContent = "You tracked the toy three times, found every music-box piece, and escaped before time ran out.";
       } else if (currentLevel === 2 && lossReason === "timeout") {
         endStamp.textContent = "TIME EXPIRED";
         endOverline.textContent = "THE HOUSE KEEPS ITS SECRET.";
@@ -386,8 +411,14 @@
   }
 
   function setToyMode(nextMode) {
+    const previousMode = dollMode;
     dollMode = nextMode;
     canvasWrap.dataset.toyMode = nextMode;
+    if (currentLevel === 2 && nextMode === TOY_MODE.HUNT && previousMode !== TOY_MODE.HUNT) {
+      playTone(78, 0.42, "sawtooth", 0.055);
+      playTone(311, 0.24, "triangle", 0.035, 0.08);
+      shake = Math.max(shake, 2.5);
+    }
   }
 
   function updateToyTracker(room) {
@@ -410,6 +441,14 @@
     fragmentCount.innerHTML = `${correctTrackCount} <span>/ ${currentLevel === 1 ? LEVEL1_REQUIRED_TRACKS : LEVEL2_REQUIRED_TRACKS}</span>`;
     musicBoxProgress.hidden = currentLevel !== 2;
     musicBoxCount.textContent = `${collected}/3`;
+    trackWindowReadout.hidden = currentLevel !== 2;
+    if (currentLevel === 2) {
+      trackWindowValue.textContent = lastScoredDollVisit === dollRoomVisit
+        ? "TRACKED"
+        : trackWindowActive
+          ? `${Math.max(1, Math.ceil(trackWindowRemaining))}s`
+          : "CLOSED";
+    }
     scoreValue.textContent = String(score);
     flashlightStatus.innerHTML = flashlight
       ? 'ON <span class="battery-light"></span>'
@@ -440,9 +479,13 @@
     button.setAttribute("aria-label", soundEnabled ? "Turn sound off" : "Turn sound on");
     button.querySelector(".sound-label").textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
     button.querySelector(".sound-icon").textContent = soundEnabled ? "♫" : "♪";
-    if (masterGain && audioContext) {
-      masterGain.gain.setTargetAtTime(soundEnabled ? 0.5 : 0, audioContext.currentTime, 0.08);
-      if (soundEnabled && audioContext.state === "suspended") audioContext.resume();
+    if (soundEnabled) {
+      startAudio();
+      if (soundEnabled && masterGain && audioContext) {
+        masterGain.gain.setTargetAtTime(0.5, audioContext.currentTime, 0.08);
+      }
+    } else if (masterGain && audioContext) {
+      masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.08);
     }
   }
 
@@ -454,6 +497,7 @@
     previousDoll = { ...doll };
     currentPlayerRoom = "NW";
     currentDollRoom = "SE";
+    playerRoomName.textContent = ROOM_NAMES[currentPlayerRoom];
     dollRoomVisit = 0;
     lastScoredDollVisit = -1;
     correctTrackCount = 0;
@@ -467,6 +511,11 @@
     flashlight = true;
     exposure = 0;
     elapsed = 0;
+    trackWindowRemaining = currentLevel === 2 ? LEVEL2_TRACK_WINDOW_SECONDS : 0;
+    trackWindowActive = currentLevel === 2;
+    lastTimerWarning = 0;
+    toySoundTimer = 0;
+    trackWindowWarningPlayed = false;
     accumulator = 0;
     lastFrame = 0;
     lastHeartbeat = 0;
@@ -485,7 +534,7 @@
     updateHud();
     showToast(currentLevel === 1
       ? "THE TOY IS PATROLLING. FOLLOW THE TRACKER."
-      : "2 MINUTES. TRACK HER, FIND THE PIECES, ESCAPE.");
+      : "90 SECONDS. TRACK HER, FIND THE PIECES, ESCAPE.");
     startAudio();
   }
 
@@ -561,6 +610,7 @@
       blocker.x = blocker.homeX;
       blocker.y = blocker.homeY;
       blocker.direction = Math.random() < 0.5 ? -1 : 1;
+      blocker.soundCooldown = 0;
     });
   }
 
@@ -749,6 +799,7 @@
   function updateMovingBlockers(delta) {
     if (currentLevel !== 2) return;
     movingBlockers.forEach(blocker => {
+      blocker.soundCooldown = Math.max(0, blocker.soundCooldown - delta);
       const distance = blocker.speed * delta * blocker.direction;
       const nextX = blocker.x + (blocker.axis === "x" ? distance : 0);
       const nextY = blocker.y + (blocker.axis === "y" ? distance : 0);
@@ -757,6 +808,10 @@
         : nextY < blocker.min || nextY > blocker.max;
       const hitsPlayer = Math.hypot(nextX - player.x, nextY - player.y) < blocker.radius + PLAYER_RADIUS;
       const hitsToy = Math.hypot(nextX - doll.x, nextY - doll.y) < blocker.radius + DOLL_RADIUS;
+      if ((hitsPlayer || hitsToy) && blocker.soundCooldown === 0) {
+        playTone(64, 0.12, "sawtooth", 0.04);
+        blocker.soundCooldown = 0.7;
+      }
       if (reachedLimit || hitsPlayer || hitsToy || !canOccupy(nextX, nextY, blocker.radius, null, blocker)) {
         blocker.direction *= -1;
         return;
@@ -866,6 +921,22 @@
       finishGame(false, "timeout");
       return;
     }
+    if (currentLevel === 2) {
+      const remaining = Math.max(0, Math.ceil(LEVEL2_TIME_LIMIT_SECONDS - elapsed));
+      if ([30, 10, 5].includes(remaining) && remaining !== lastTimerWarning) {
+        playTone(remaining <= 10 ? 88 : 124, 0.16, "triangle", remaining <= 10 ? 0.06 : 0.035);
+        lastTimerWarning = remaining;
+      }
+      if (trackWindowActive) {
+        trackWindowRemaining = Math.max(0, trackWindowRemaining - delta);
+        if (trackWindowRemaining <= 0) trackWindowActive = false;
+        if (!trackWindowWarningPlayed && trackWindowActive && trackWindowRemaining <= 2 &&
+            lastScoredDollVisit !== dollRoomVisit) {
+          playTone(240, 0.08, "square", 0.035);
+          trackWindowWarningPlayed = true;
+        }
+      }
+    }
     updateMovingBlockers(delta);
     const moveX = (keys.has("ArrowRight") || keys.has("d") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("a") ? 1 : 0);
     const moveY = (keys.has("ArrowDown") || keys.has("s") ? 1 : 0) - (keys.has("ArrowUp") || keys.has("w") ? 1 : 0);
@@ -885,12 +956,18 @@
     if (playerRoom !== currentPlayerRoom) {
       currentPlayerRoom = playerRoom;
       canvasWrap.dataset.playerRoom = playerRoom;
+      playerRoomName.textContent = ROOM_NAMES[playerRoom];
       if (playerRoom === currentDollRoom) {
-        if (lastScoredDollVisit !== dollRoomVisit) {
+        if (currentLevel === 2 && (!trackWindowActive || trackWindowRemaining <= 0)) {
+          showToast("TRACK WINDOW CLOSED. WAIT FOR HER NEXT MOVE.", "incorrect");
+          playTone(116, 0.22, "sawtooth", 0.035);
+        } else if (lastScoredDollVisit !== dollRoomVisit) {
           correctTrackCount += 1;
           score += 100;
           lastScoredDollVisit = dollRoomVisit;
           updateHud();
+          playTone(523.25, 0.2, "sine", 0.055);
+          playTone(783.99, 0.28, "triangle", 0.04, 0.12);
           const scoreBadge = scoreValue.parentElement;
           scoreBadge.classList.remove("score-pop");
           requestAnimationFrame(() => scoreBadge.classList.add("score-pop"));
@@ -954,6 +1031,16 @@
     if (currentLevel === 2 && sameRoom && distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
       playTone(48, 0.17, "sine", Math.max(0.018, 0.11 - distance / 2400));
       lastHeartbeat = elapsed;
+    }
+    if (currentLevel === 2 && doll.speed > 0) {
+      toySoundTimer -= delta;
+      if (toySoundTimer <= 0) {
+        toySoundTimer = sameRoom ? 0.58 : 1.05;
+        playTone(distance < 190 ? 92 : 138, 0.075, "triangle", distance < 190 ? 0.042 : 0.024);
+        if (distance < 130) playTone(612, 0.06, "sine", 0.018, 0.08);
+      }
+    } else {
+      toySoundTimer = 0.25;
     }
     if (currentLevel === 2 && sameRoom && distance < 125) shake = Math.min(3, shake + delta * 3);
     else shake = Math.max(0, shake - delta * 2);
