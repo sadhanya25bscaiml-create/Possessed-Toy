@@ -2,7 +2,7 @@
 
 A small, self-contained 2D horror game made with HTML, CSS, and vanilla JavaScript. No build step or package installation is required.
 
-The canvas renders a four-room haunted house with connected doorways, aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit. A live 2×2 room tracker highlights the toy's current room. Its AI cycles through four patrol patterns across the connected rooms, then switches to stalking or hunting when the player gets close; the flashlight can freeze it in place. The game uses a fixed-step 60 Hz loop with interpolated motion and high-DPI canvas scaling.
+The canvas renders a four-room haunted house with connected doorways, aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit. A live 2×2 room tracker detects and highlights the toy's current room. Its AI cycles through four patrol patterns across connected rooms, then switches to stalking or hunting when the player gets close; it navigates around furniture and freezes in the flashlight beam. The player and toy collide with room walls, furniture, and one another. The game uses a fixed-step 60 Hz loop with interpolated motion and high-DPI canvas scaling.
 
 ## Play
 

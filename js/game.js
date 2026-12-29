@@ -44,23 +44,23 @@
       { room: "SE", x: 590, y: 350 },
       { room: "NE", x: 780, y: 230 },
       { room: "NW", x: 150, y: 240 },
-      { room: "SW", x: 360, y: 470 }
+      { room: "SW", x: 360, y: 510 }
     ],
     [
-      { room: "NW", x: 150, y: 150 },
+      { room: "NW", x: 300, y: 150 },
       { room: "NE", x: 800, y: 190 },
-      { room: "SE", x: 810, y: 460 },
-      { room: "SW", x: 170, y: 470 }
+      { room: "SE", x: 650, y: 500 },
+      { room: "SW", x: 170, y: 350 }
     ],
     [
-      { room: "NE", x: 780, y: 150 },
-      { room: "SW", x: 150, y: 470 },
+      { room: "NE", x: 680, y: 220 },
+      { room: "SW", x: 150, y: 350 },
       { room: "NW", x: 160, y: 250 },
       { room: "SE", x: 810, y: 350 }
     ],
     [
-      { room: "SW", x: 170, y: 390 },
-      { room: "SE", x: 800, y: 470 },
+      { room: "SW", x: 170, y: 350 },
+      { room: "SE", x: 670, y: 510 },
       { room: "NW", x: 150, y: 250 },
       { room: "NE", x: 790, y: 240 }
     ]
@@ -383,9 +383,21 @@
     return doorwayTarget(link, nextRoom);
   }
 
-  function canOccupy(x, y, radius) {
+  function canOccupy(x, y, radius, otherEntity = null) {
     if (x < ROOM.left + radius + 2 || x > ROOM.right - radius - 2 ||
         y < ROOM.top + radius - 1 || y > ROOM.bottom - radius - 2) return false;
+
+    const obstacleRadius = radius + 1;
+    for (const item of furniture) {
+      const nearestX = Math.max(item.x, Math.min(x, item.x + item.w));
+      const nearestY = Math.max(item.y, Math.min(y, item.y + item.h));
+      if ((x - nearestX) ** 2 + (y - nearestY) ** 2 < obstacleRadius ** 2) return false;
+    }
+
+    if (otherEntity) {
+      const otherRadius = otherEntity === player ? PLAYER_RADIUS : DOLL_RADIUS;
+      if (Math.hypot(x - otherEntity.x, y - otherEntity.y) < radius + otherRadius) return false;
+    }
 
     const wallHalf = DIVIDER.thickness / 2;
     const overlapsVerticalWall = x + radius > DIVIDER.x - wallHalf && x - radius < DIVIDER.x + wallHalf;
@@ -409,11 +421,77 @@
     return true;
   }
 
+  function segmentIsClear(start, end, radius) {
+    const distance = Math.hypot(end.x - start.x, end.y - start.y);
+    const steps = Math.ceil(distance / 8);
+    for (let step = 1; step <= steps; step++) {
+      const progress = step / steps;
+      if (!canOccupy(
+        start.x + (end.x - start.x) * progress,
+        start.y + (end.y - start.y) * progress,
+        radius
+      )) return false;
+    }
+    return true;
+  }
+
+  function targetAroundFurniture(entity, target, radius) {
+    if (segmentIsClear(entity, target, radius)) return target;
+
+    const nodes = [{ x: entity.x, y: entity.y }];
+    const cornerPadding = radius + 4;
+    furniture.forEach(item => {
+      [
+        { x: item.x - cornerPadding, y: item.y - cornerPadding },
+        { x: item.x + item.w + cornerPadding, y: item.y - cornerPadding },
+        { x: item.x - cornerPadding, y: item.y + item.h + cornerPadding },
+        { x: item.x + item.w + cornerPadding, y: item.y + item.h + cornerPadding }
+      ].forEach(point => {
+        if (canOccupy(point.x, point.y, radius)) nodes.push(point);
+      });
+    });
+    const targetIndex = nodes.push(target) - 1;
+    const graph = nodes.map(() => []);
+    for (let first = 0; first < nodes.length; first++) {
+      for (let second = first + 1; second < nodes.length; second++) {
+        if (!segmentIsClear(nodes[first], nodes[second], radius)) continue;
+        const distance = Math.hypot(nodes[first].x - nodes[second].x, nodes[first].y - nodes[second].y);
+        graph[first].push({ index: second, distance });
+        graph[second].push({ index: first, distance });
+      }
+    }
+
+    const distances = nodes.map(() => Infinity);
+    const previous = nodes.map(() => -1);
+    const visited = nodes.map(() => false);
+    distances[0] = 0;
+    for (let count = 0; count < nodes.length; count++) {
+      let current = -1;
+      for (let index = 0; index < nodes.length; index++) {
+        if (!visited[index] && (current === -1 || distances[index] < distances[current])) current = index;
+      }
+      if (current === -1 || distances[current] === Infinity || current === targetIndex) break;
+      visited[current] = true;
+      graph[current].forEach(edge => {
+        const distance = distances[current] + edge.distance;
+        if (distance < distances[edge.index]) {
+          distances[edge.index] = distance;
+          previous[edge.index] = current;
+        }
+      });
+    }
+
+    let next = targetIndex;
+    while (previous[next] !== 0 && previous[next] !== -1) next = previous[next];
+    return previous[next] === 0 ? nodes[next] : target;
+  }
+
   function moveEntity(entity, deltaX, deltaY, radius) {
+    const otherEntity = entity === player ? doll : entity === doll ? player : null;
     const nextX = entity.x + deltaX;
-    if (canOccupy(nextX, entity.y, radius)) entity.x = nextX;
+    if (canOccupy(nextX, entity.y, radius, otherEntity)) entity.x = nextX;
     const nextY = entity.y + deltaY;
-    if (canOccupy(entity.x, nextY, radius)) entity.y = nextY;
+    if (canOccupy(entity.x, nextY, radius, otherEntity)) entity.y = nextY;
   }
 
   function moveToy(delta, playerRoom, collectedCount) {
@@ -470,6 +548,7 @@
       speed = mode === TOY_MODE.HUNT ? 68 : 38;
     }
 
+    target = targetAroundFurniture(doll, target, DOLL_RADIUS);
     const targetX = target.x - doll.x;
     const targetY = target.y - doll.y;
     const targetDistance = Math.hypot(targetX, targetY);
