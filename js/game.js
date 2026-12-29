@@ -3,6 +3,8 @@
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
+  const WIDTH = 960;
+  const HEIGHT = 600;
   const titleScreen = document.getElementById("title-screen");
   const endScreen = document.getElementById("end-screen");
   const pausedScreen = document.getElementById("paused-screen");
@@ -14,9 +16,8 @@
   const dollImage = new Image();
   dollImage.src = "images/possessed-toy.svg";
 
-  const WIDTH = canvas.width;
-  const HEIGHT = canvas.height;
   const ROOM = { left: 76, top: 63, right: 884, bottom: 542 };
+  const FIXED_STEP = 1 / 60;
   const keys = new Set();
   const fragments = [
     { x: 194, y: 172, collected: false },
@@ -32,6 +33,8 @@
   ];
   let player = { x: 474, y: 284, angle: -Math.PI / 2, speed: 0 };
   let doll = { x: 500, y: 165, angle: Math.PI / 2 };
+  let previousPlayer = { ...player };
+  let previousDoll = { ...doll };
   let flashlight = true;
   let running = false;
   let paused = false;
@@ -40,6 +43,7 @@
   let exposure = 0;
   let elapsed = 0;
   let lastFrame = 0;
+  let accumulator = 0;
   let toastTimer;
   let audioContext;
   let masterGain;
@@ -47,6 +51,19 @@
   let soundEnabled = true;
   let lastHeartbeat = 0;
   let shake = 0;
+
+  function resizeCanvas() {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.round(WIDTH * pixelRatio);
+    const pixelHeight = Math.round(HEIGHT * pixelRatio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+  }
 
   function roundedRect(x, y, width, height, radius) {
     ctx.beginPath();
@@ -142,6 +159,8 @@
     fragments.forEach(fragment => { fragment.collected = false; });
     player = { x: 474, y: 284, angle: -Math.PI / 2, speed: 0 };
     doll = { x: 500, y: 165, angle: Math.PI / 2 };
+    previousPlayer = { ...player };
+    previousDoll = { ...doll };
     flashlight = true;
     running = true;
     paused = false;
@@ -149,6 +168,8 @@
     won = false;
     exposure = 0;
     elapsed = 0;
+    accumulator = 0;
+    lastFrame = 0;
     lastHeartbeat = 0;
     shake = 0;
     keys.clear();
@@ -186,7 +207,10 @@
     if (!running && !paused) return;
     paused = !paused;
     pausedScreen.hidden = !paused;
-    if (!paused) lastFrame = performance.now();
+    if (!paused) {
+      lastFrame = performance.now();
+      accumulator = 0;
+    }
     keys.clear();
   }
 
@@ -261,9 +285,23 @@
   }
 
   function drawRoom() {
-    ctx.fillStyle = "#171715";
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    const backdrop = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    backdrop.addColorStop(0, "#100e10");
+    backdrop.addColorStop(0.5, "#09090b");
+    backdrop.addColorStop(1, "#150e10");
+    ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = "#171613";
+    const ambientGlow = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, 20, WIDTH / 2, HEIGHT / 2, 470);
+    ambientGlow.addColorStop(0, "rgba(92, 23, 31, 0.15)");
+    ambientGlow.addColorStop(1, "rgba(18, 10, 13, 0)");
+    ctx.fillStyle = ambientGlow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    const floor = ctx.createLinearGradient(ROOM.left, ROOM.top, ROOM.right, ROOM.bottom);
+    floor.addColorStop(0, "#1a1718");
+    floor.addColorStop(0.55, "#121113");
+    floor.addColorStop(1, "#1a1516");
+    ctx.fillStyle = floor;
     ctx.fillRect(ROOM.left, ROOM.top, ROOM.right - ROOM.left, ROOM.bottom - ROOM.top);
     ctx.strokeStyle = "#675747";
     ctx.lineWidth = 9;
@@ -411,10 +449,10 @@
     ctx.restore();
   }
 
-  function drawDarkness() {
+  function drawDarkness(renderPlayer) {
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
-    const overlay = ctx.createRadialGradient(player.x, player.y, flashlight ? 85 : 28, player.x, player.y, flashlight ? 360 : 185);
+    const overlay = ctx.createRadialGradient(renderPlayer.x, renderPlayer.y, flashlight ? 85 : 28, renderPlayer.x, renderPlayer.y, flashlight ? 360 : 185);
     overlay.addColorStop(0, "rgba(255,255,255,0.98)");
     overlay.addColorStop(0.48, flashlight ? "rgba(255,255,255,0.73)" : "rgba(255,255,255,0.36)");
     overlay.addColorStop(1, "rgba(255,255,255,0.14)");
@@ -427,29 +465,45 @@
       ctx.globalCompositeOperation = "lighter";
       const beamLength = 330;
       const beamSpread = 0.37;
-      const gradient = ctx.createRadialGradient(player.x, player.y, 8, player.x, player.y, beamLength);
+      const gradient = ctx.createRadialGradient(renderPlayer.x, renderPlayer.y, 8, renderPlayer.x, renderPlayer.y, beamLength);
       gradient.addColorStop(0, "rgba(242, 218, 167, 0.13)");
       gradient.addColorStop(0.7, "rgba(223, 197, 149, 0.055)");
       gradient.addColorStop(1, "rgba(210, 184, 144, 0)");
       ctx.fillStyle = gradient;
       ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
-      ctx.arc(player.x, player.y, beamLength, player.angle - beamSpread, player.angle + beamSpread);
+      ctx.moveTo(renderPlayer.x, renderPlayer.y);
+      ctx.arc(renderPlayer.x, renderPlayer.y, beamLength, renderPlayer.angle - beamSpread, renderPlayer.angle + beamSpread);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
   }
 
-  function draw() {
+  function draw(alpha) {
+    const renderPlayer = {
+      x: previousPlayer.x + (player.x - previousPlayer.x) * alpha,
+      y: previousPlayer.y + (player.y - previousPlayer.y) * alpha,
+      angle: previousPlayer.angle + Math.atan2(
+        Math.sin(player.angle - previousPlayer.angle),
+        Math.cos(player.angle - previousPlayer.angle)
+      ) * alpha
+    };
+    const renderDoll = {
+      x: previousDoll.x + (doll.x - previousDoll.x) * alpha,
+      y: previousDoll.y + (doll.y - previousDoll.y) * alpha,
+      angle: previousDoll.angle + Math.atan2(
+        Math.sin(doll.angle - previousDoll.angle),
+        Math.cos(doll.angle - previousDoll.angle)
+      ) * alpha
+    };
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     drawRoom();
     fragments.forEach(drawFragment);
-    const distance = Math.hypot(doll.x - player.x, doll.y - player.y);
-    if (distance < 290 || !flashlight) drawCharacter(doll.x, doll.y, doll.angle, true);
-    drawCharacter(player.x, player.y, player.angle, false);
-    drawDarkness();
+    const distance = Math.hypot(renderDoll.x - renderPlayer.x, renderDoll.y - renderPlayer.y);
+    if (distance < 290 || !flashlight) drawCharacter(renderDoll.x, renderDoll.y, renderDoll.angle, true);
+    drawCharacter(renderPlayer.x, renderPlayer.y, renderPlayer.angle, false);
+    drawDarkness(renderPlayer);
     ctx.restore();
 
     if (exposure > 0) {
@@ -459,10 +513,29 @@
   }
 
   function frame(timestamp) {
-    const delta = Math.min((timestamp - lastFrame) / 1000 || 0, 0.05);
+    const delta = lastFrame === 0 ? 0 : Math.min((timestamp - lastFrame) / 1000, 0.1);
     lastFrame = timestamp;
-    if (running && !paused && !gameOver) update(delta);
-    draw();
+    if (running && !paused && !gameOver) {
+      accumulator = Math.min(accumulator + delta, FIXED_STEP * 6);
+      while (accumulator >= FIXED_STEP) {
+        previousPlayer = { ...player };
+        previousDoll = { ...doll };
+        update(FIXED_STEP);
+        accumulator -= FIXED_STEP;
+        if (!running || gameOver) {
+          previousPlayer = { ...player };
+          previousDoll = { ...doll };
+          accumulator = 0;
+          break;
+        }
+      }
+      draw(accumulator / FIXED_STEP);
+    } else {
+      accumulator = 0;
+      previousPlayer = { ...player };
+      previousDoll = { ...doll };
+      draw(1);
+    }
     requestAnimationFrame(frame);
   }
 
@@ -496,6 +569,8 @@
     if (running && !paused) togglePause();
   });
 
+  window.addEventListener("resize", resizeCanvas, { passive: true });
+  resizeCanvas();
   updateHud();
   requestAnimationFrame(frame);
 })();
