@@ -8,6 +8,7 @@
   const titleScreen = document.getElementById("title-screen");
   const endScreen = document.getElementById("end-screen");
   const pausedScreen = document.getElementById("paused-screen");
+  const canvasWrap = document.querySelector(".canvas-wrap");
   const fragmentCount = document.getElementById("fragment-count");
   const statusText = document.getElementById("status-text");
   const flashlightStatus = document.getElementById("flashlight-status");
@@ -18,6 +19,20 @@
 
   const ROOM = { left: 76, top: 63, right: 884, bottom: 542 };
   const FIXED_STEP = 1 / 60;
+  const GAME_STATE = Object.freeze({
+    MENU: "MENU",
+    PLAYING: "PLAYING",
+    PAUSED: "PAUSED",
+    WIN: "WIN",
+    LOSE: "LOSE"
+  });
+  const STATE_TRANSITIONS = {
+    MENU: new Set(["MENU", "PLAYING"]),
+    PLAYING: new Set(["PLAYING", "PAUSED", "WIN", "LOSE"]),
+    PAUSED: new Set(["PAUSED", "PLAYING", "MENU"]),
+    WIN: new Set(["WIN", "PLAYING", "MENU"]),
+    LOSE: new Set(["LOSE", "PLAYING", "MENU"])
+  };
   const keys = new Set();
   const fragments = [
     { x: 194, y: 172, collected: false },
@@ -35,11 +50,8 @@
   let doll = { x: 500, y: 165, angle: Math.PI / 2 };
   let previousPlayer = { ...player };
   let previousDoll = { ...doll };
+  let gameState = GAME_STATE.MENU;
   let flashlight = true;
-  let running = false;
-  let paused = false;
-  let gameOver = false;
-  let won = false;
   let exposure = 0;
   let elapsed = 0;
   let lastFrame = 0;
@@ -121,6 +133,28 @@
     toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 1900);
   }
 
+  function setGameState(nextState) {
+    if (!STATE_TRANSITIONS[gameState].has(nextState)) {
+      throw new Error(`Invalid game state transition: ${gameState} -> ${nextState}`);
+    }
+    gameState = nextState;
+    titleScreen.hidden = gameState !== GAME_STATE.MENU;
+    pausedScreen.hidden = gameState !== GAME_STATE.PAUSED;
+    const finished = gameState === GAME_STATE.WIN || gameState === GAME_STATE.LOSE;
+    endScreen.hidden = !finished;
+    canvasWrap.dataset.gameState = gameState;
+
+    if (finished) {
+      const victory = gameState === GAME_STATE.WIN;
+      document.getElementById("end-stamp").textContent = victory ? "CASE CLOSED" : "CASE FILE · 001";
+      document.getElementById("end-overline").textContent = victory ? "YOU MADE IT OUT." : "SHE FOUND YOU.";
+      document.getElementById("end-title").innerHTML = victory ? "The song<br>is over." : "Don't<br>look back.";
+      document.getElementById("end-copy").textContent = victory
+        ? "Some things should stay asleep."
+        : "Some toys don't like being left behind.";
+    }
+  }
+
   function updateHud() {
     const collected = fragments.filter(fragment => fragment.collected).length;
     fragmentCount.innerHTML = `${collected} <span>/ 3</span>`;
@@ -155,17 +189,13 @@
     }
   }
 
-  function resetGame() {
+  function startGame() {
     fragments.forEach(fragment => { fragment.collected = false; });
     player = { x: 474, y: 284, angle: -Math.PI / 2, speed: 0 };
     doll = { x: 500, y: 165, angle: Math.PI / 2 };
     previousPlayer = { ...player };
     previousDoll = { ...doll };
     flashlight = true;
-    running = true;
-    paused = false;
-    gameOver = false;
-    won = false;
     exposure = 0;
     elapsed = 0;
     accumulator = 0;
@@ -173,9 +203,7 @@
     lastHeartbeat = 0;
     shake = 0;
     keys.clear();
-    titleScreen.hidden = true;
-    endScreen.hidden = true;
-    pausedScreen.hidden = true;
+    setGameState(GAME_STATE.PLAYING);
     canvas.focus({ preventScroll: true });
     updateHud();
     showToast("SHE CAN HEAR YOU.");
@@ -183,17 +211,9 @@
   }
 
   function finishGame(victory) {
-    running = false;
-    gameOver = !victory;
-    won = victory;
+    if (gameState !== GAME_STATE.PLAYING) return;
     keys.clear();
-    document.getElementById("end-stamp").textContent = victory ? "CASE CLOSED" : "CASE FILE · 001";
-    document.getElementById("end-overline").textContent = victory ? "YOU MADE IT OUT." : "SHE FOUND YOU.";
-    document.getElementById("end-title").innerHTML = victory ? "The song<br>is over." : "Don't<br>look back.";
-    document.getElementById("end-copy").textContent = victory
-      ? "Some things should stay asleep."
-      : "Some toys don't like being left behind.";
-    endScreen.hidden = false;
+    setGameState(victory ? GAME_STATE.WIN : GAME_STATE.LOSE);
     if (victory) {
       playTone(392, 0.6, "sine", 0.09);
       playTone(494, 0.8, "sine", 0.07, 0.22);
@@ -204,14 +224,17 @@
   }
 
   function togglePause() {
-    if (!running && !paused) return;
-    paused = !paused;
-    pausedScreen.hidden = !paused;
-    if (!paused) {
+    if (gameState === GAME_STATE.PLAYING) {
+      keys.clear();
+      setGameState(GAME_STATE.PAUSED);
+      return;
+    }
+    if (gameState === GAME_STATE.PAUSED) {
+      setGameState(GAME_STATE.PLAYING);
       lastFrame = performance.now();
       accumulator = 0;
+      keys.clear();
     }
-    keys.clear();
   }
 
   function isLit(x, y) {
@@ -515,14 +538,14 @@
   function frame(timestamp) {
     const delta = lastFrame === 0 ? 0 : Math.min((timestamp - lastFrame) / 1000, 0.1);
     lastFrame = timestamp;
-    if (running && !paused && !gameOver) {
+    if (gameState === GAME_STATE.PLAYING) {
       accumulator = Math.min(accumulator + delta, FIXED_STEP * 6);
       while (accumulator >= FIXED_STEP) {
         previousPlayer = { ...player };
         previousDoll = { ...doll };
         update(FIXED_STEP);
         accumulator -= FIXED_STEP;
-        if (!running || gameOver) {
+        if (gameState !== GAME_STATE.PLAYING) {
           previousPlayer = { ...player };
           previousDoll = { ...doll };
           accumulator = 0;
@@ -539,25 +562,42 @@
     requestAnimationFrame(frame);
   }
 
-  document.getElementById("start-button").addEventListener("click", resetGame);
-  document.getElementById("replay-button").addEventListener("click", resetGame);
-  document.getElementById("restart-button").addEventListener("click", resetGame);
+  document.getElementById("start-button").addEventListener("click", startGame);
+  document.getElementById("replay-button").addEventListener("click", startGame);
+  document.getElementById("restart-button").addEventListener("click", startGame);
   document.getElementById("sound-toggle").addEventListener("click", playSoundToggle);
   window.addEventListener("keydown", event => {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(key)) event.preventDefault();
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) event.preventDefault();
     if (key === "Escape") {
-      if (!endScreen.hidden) return;
       togglePause();
       return;
     }
-    if (key === "f" && !event.repeat && running && !paused) {
+    if (key === "Enter" || key === " ") {
+      if (gameState === GAME_STATE.MENU || gameState === GAME_STATE.WIN || gameState === GAME_STATE.LOSE) {
+        event.preventDefault();
+        startGame();
+      } else if (gameState === GAME_STATE.PAUSED) {
+        event.preventDefault();
+        togglePause();
+      } else if (key === " " && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (key === "m" && [GAME_STATE.PAUSED, GAME_STATE.WIN, GAME_STATE.LOSE].includes(gameState)) {
+      keys.clear();
+      setGameState(GAME_STATE.MENU);
+      return;
+    }
+    if (key === "f" && !event.repeat && gameState === GAME_STATE.PLAYING) {
       flashlight = !flashlight;
       playTone(flashlight ? 370 : 180, 0.12, "triangle", 0.045);
       updateHud();
       showToast(flashlight ? "KEEP HER IN THE LIGHT." : "DARKNESS IS CLOSING IN.");
       return;
     }
+    if (gameState !== GAME_STATE.PLAYING) return;
     keys.add(key);
   });
   window.addEventListener("keyup", event => {
@@ -566,11 +606,12 @@
   });
   window.addEventListener("blur", () => {
     keys.clear();
-    if (running && !paused) togglePause();
+    if (gameState === GAME_STATE.PLAYING) togglePause();
   });
 
   window.addEventListener("resize", resizeCanvas, { passive: true });
   resizeCanvas();
+  setGameState(GAME_STATE.MENU);
   updateHud();
   requestAnimationFrame(frame);
 })();
