@@ -5,6 +5,8 @@
   const ctx = canvas.getContext("2d");
   const WIDTH = 960;
   const HEIGHT = 600;
+  const LEVEL_NUMBER = 1;
+  const TRAINING_MODE = true;
   const titleScreen = document.getElementById("title-screen");
   const endScreen = document.getElementById("end-screen");
   const pausedScreen = document.getElementById("paused-screen");
@@ -120,6 +122,7 @@
   let lastFrame = 0;
   let accumulator = 0;
   let toastTimer;
+  let toastFrame = 0;
   let audioContext;
   let masterGain;
   let ambientOscillators = [];
@@ -189,11 +192,19 @@
     if (audioContext.state === "suspended") audioContext.resume();
   }
 
-  function showToast(message) {
+  function showToast(message, feedback = "") {
     toast.textContent = message;
-    toast.classList.add("visible");
+    toast.classList.remove("visible", "feedback-correct", "feedback-incorrect");
+    if (feedback) toast.classList.add(`feedback-${feedback}`);
+    window.cancelAnimationFrame(toastFrame);
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 1900);
+    toastFrame = window.requestAnimationFrame(() => {
+      toast.classList.add("visible");
+      toastFrame = 0;
+    });
+    toastTimer = window.setTimeout(() => {
+      toast.classList.remove("visible", "feedback-correct", "feedback-incorrect");
+    }, 1900);
   }
 
   function setGameState(nextState) {
@@ -241,7 +252,10 @@
     flashlightStatus.innerHTML = flashlight
       ? 'ON <span class="battery-light"></span>'
       : "OFF";
-    if (collected === fragments.length) {
+    if (TRAINING_MODE) {
+      objectiveText.textContent = "TRACK THE TOY. ENTER ITS ROOM FOR +100.";
+      statusText.textContent = `LEVEL ${LEVEL_NUMBER} · TRAINING`;
+    } else if (collected === fragments.length) {
       objectiveText.textContent = "THE DOOR IS OPEN. GET OUT.";
       statusText.textContent = "NIGHT 01 · THE EXIT IS OPEN";
     } else {
@@ -515,13 +529,15 @@
       return { distance, sameRoom, frozen };
     }
 
-    const mode = collectedCount === fragments.length
-      ? TOY_MODE.HUNT
-      : sameRoom && distance < 165
+    const mode = TRAINING_MODE
+      ? TOY_MODE.PATROL
+      : collectedCount === fragments.length
         ? TOY_MODE.HUNT
-        : distance < 390
-          ? TOY_MODE.STALK
-          : TOY_MODE.PATROL;
+        : sameRoom && distance < 165
+          ? TOY_MODE.HUNT
+          : distance < 390
+            ? TOY_MODE.STALK
+            : TOY_MODE.PATROL;
     if (mode !== dollMode) {
       patrolPause = 0;
       setToyMode(mode);
@@ -593,13 +609,20 @@
     if (playerRoom !== currentPlayerRoom) {
       currentPlayerRoom = playerRoom;
       canvasWrap.dataset.playerRoom = playerRoom;
-      if (playerRoom === currentDollRoom && lastScoredDollVisit !== dollRoomVisit) {
-        score += 100;
-        lastScoredDollVisit = dollRoomVisit;
-        updateHud();
-        showToast("CORRECT TRACK. +100 POINTS.");
+      if (playerRoom === currentDollRoom) {
+        if (lastScoredDollVisit !== dollRoomVisit) {
+          score += 100;
+          lastScoredDollVisit = dollRoomVisit;
+          updateHud();
+          const scoreBadge = scoreValue.parentElement;
+          scoreBadge.classList.remove("score-pop");
+          requestAnimationFrame(() => scoreBadge.classList.add("score-pop"));
+          showToast("CORRECT TRACK. +100 POINTS.", "correct");
+        } else {
+          showToast(`CORRECT TRACK. ${ROOM_NAMES[playerRoom]}.`, "correct");
+        }
       } else {
-        showToast(`ENTERED ${ROOM_NAMES[playerRoom]}.`);
+        showToast(`INCORRECT TRACK. TOY IS IN ${ROOM_NAMES[currentDollRoom]}.`, "incorrect");
       }
     }
 
@@ -628,18 +651,19 @@
       updateToyTracker(currentDollRoom);
     }
 
-    if (sameRoom && distance < 52 && !frozen) exposure += delta;
+    if (TRAINING_MODE) exposure = 0;
+    else if (sameRoom && distance < 52 && !frozen) exposure += delta;
     else exposure = Math.max(0, exposure - delta * 1.6);
-    if (exposure > 3.1) {
+    if (!TRAINING_MODE && exposure > 3.1) {
       finishGame(false);
       return;
     }
 
-    if (sameRoom && distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
+    if (!TRAINING_MODE && sameRoom && distance < 210 && elapsed - lastHeartbeat > Math.max(0.48, distance / 270)) {
       playTone(48, 0.17, "sine", Math.max(0.018, 0.11 - distance / 2400));
       lastHeartbeat = elapsed;
     }
-    if (sameRoom && distance < 125) shake = Math.min(3, shake + delta * 3);
+    if (!TRAINING_MODE && sameRoom && distance < 125) shake = Math.min(3, shake + delta * 3);
     else shake = Math.max(0, shake - delta * 2);
     if (Math.floor(elapsed / 8) !== Math.floor((elapsed - delta) / 8)) updateHud();
   }

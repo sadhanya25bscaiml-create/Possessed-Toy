@@ -2,7 +2,7 @@
 
 A small, self-contained 2D horror game made with HTML, CSS, and vanilla JavaScript. No build step or package installation is required.
 
-The canvas renders a four-room haunted house with connected doorways, aged walls, plank flooring, windows, furniture, cobwebs, and an unlockable exit. A live 2×2 room tracker detects and highlights the toy's current room. Its AI cycles through four patrol patterns across connected rooms, then switches to stalking or hunting when the player gets close; it navigates around furniture and freezes in the flashlight beam. The player and toy collide with room walls, furniture, and one another. The game uses a fixed-step 60 Hz loop with interpolated motion and high-DPI canvas scaling.
+Level 1 is a single-screen training environment showing all four connected rooms. The toy cycles through four patrol patterns but will not chase or defeat the player, so there is no time pressure. A live 2×2 room tracker highlights its current room. Player and toy collide with room walls, furniture, and one another.
 
 ## Play
 
@@ -15,7 +15,7 @@ Open `index.html` in a modern browser. For the best experience, turn on your sou
 - **M** — return to the menu while paused or after a win/loss
 - **Restart** — reset the game at any time
 
-Find all three music-box pieces to unlock the exit, then escape through the connected rooms. Keep the possessed doll in your flashlight beam to stop it from moving; if it catches you, the game is over.
+Watch the tracker and enter the toy's current room for 100 points. Correct and incorrect room entries show animated feedback. Press **F** to freeze the toy in the flashlight beam.
 
 Enter the room currently occupied by the toy to earn 100 tracking points. Points are awarded once per toy visit, and the total appears in the HUD.
 

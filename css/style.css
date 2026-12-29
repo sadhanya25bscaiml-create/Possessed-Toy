@@ -111,6 +111,7 @@ h1 span { color: var(--red); font-family: "Creepster", Georgia, serif; font-size
 .start-overline { margin: 23px 0 9px; color: #b9adaf; font-size: 9px; letter-spacing: .13em; }
 .start-card h2, .paused-card h2 { margin: 0; font-family: "Creepster", Georgia, serif; font-size: clamp(43px, 7vw, 59px); font-weight: 400; line-height: .91; letter-spacing: .015em; }
 .start-copy { margin: 15px 0 22px; color: #aaa3a5; font-size: 12px; line-height: 1.8; }
+.training-copy-mobile { display: none; }
 .play-button { width: 100%; min-height: 46px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #b14450; color: #f4e9e9; background: linear-gradient(105deg, #751b25, #9a2632); font: 10px "DM Mono", Consolas, monospace; letter-spacing: .12em; cursor: pointer; transition: background .18s, transform .18s, box-shadow .18s; }
 .play-button:hover { transform: translateY(-1px); background: linear-gradient(105deg, #8c202c, #b32e3a); box-shadow: 0 5px 20px #8d1c2933; }
 .play-button:focus-visible, .sound-toggle:focus-visible { outline: 2px solid #f2c5aa; outline-offset: 4px; }
@@ -127,6 +128,27 @@ h1 span { color: var(--red); font-family: "Creepster", Georgia, serif; font-size
 kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consolas, monospace; }
 .toast { position: absolute; z-index: 1; top: 18%; left: 50%; padding: 8px 12px; border: 1px solid #71313a; color: #eadfe0; background: #120e10ed; font: 9px "DM Mono", Consolas, monospace; letter-spacing: .1em; opacity: 0; pointer-events: none; transform: translate(-50%, -5px); transition: opacity .2s, transform .2s; white-space: nowrap; }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+.toast.feedback-correct { border-color: #648a69; color: #d8efdc; box-shadow: 0 0 22px #3e92592e; }
+.toast.feedback-incorrect { border-color: #a33c47; color: #f2c0c4; box-shadow: 0 0 22px #9d26312e; }
+.toast.visible.feedback-correct { animation: correct-feedback .48s ease-out; }
+.toast.visible.feedback-incorrect { animation: incorrect-feedback .38s ease-out; }
+.hud-score.score-pop strong { animation: score-pop .55s ease-out; }
+
+@keyframes correct-feedback {
+  0% { opacity: 0; transform: translate(-50%, -5px) scale(.9); }
+  65% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes incorrect-feedback {
+  0%, 100% { transform: translate(-50%, 0); }
+  25% { transform: translate(calc(-50% - 5px), 0); }
+  75% { transform: translate(calc(-50% + 5px), 0); }
+}
+
+@keyframes score-pop {
+  50% { color: #fff; transform: scale(1.35); text-shadow: 0 0 12px #c48c65; }
+}
 
 .game-footer { min-height: 54px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #898185; background: #121012; font-size: 8px; letter-spacing: .08em; }
 .game-footer p { margin: 0; }
@@ -186,10 +208,15 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
   .footer-actions { grid-column: 2; grid-row: 1; gap: 7px; }
   .game-footer .objective { display: none; }
   .restart-button { min-height: 25px; padding: 0 6px; font-size: 7px; }
-  .start-card { padding: 23px 22px 19px; }
-  .start-card h2 { font-size: 44px; }
-  .start-copy { margin: 12px 0 16px; font-size: 11px; }
-  .controls-note { margin-top: 14px; font-size: 7px; }
+  .start-screen { padding: 10px; }
+  .start-card { padding: 14px 16px 12px; }
+  .start-overline { margin: 12px 0 7px; font-size: 7px; }
+  .start-card h2 { font-size: 36px; }
+  .start-copy { margin: 8px 0 11px; font-size: 9px; line-height: 1.4; }
+  .training-copy-desktop { display: none; }
+  .training-copy-mobile { display: inline; }
+  .start-screen .controls-note { display: none; }
+  .start-screen .play-button { min-height: 38px; font-size: 8px; }
   .corner-note { display: none; }
   .below-note { font-size: 7px; }
   .site-footer { min-height: 49px; gap: 8px; font-size: 6px; letter-spacing: .04em; }
@@ -198,11 +225,16 @@ kbd { padding: 3px 6px; border: 1px solid #514b43; font: 10px "DM Mono", Consola
 @media (max-width: 380px) {
   .edition { display: none; }
   .game-deck { font-size: 9px; }
-  .start-card { padding: 18px 16px 15px; }
-  .start-card h2 { font-size: 39px; }
+  .start-screen { padding: 8px; }
+  .start-card { padding: 10px 14px 9px; }
+  .dossier-stamp { padding: 3px 6px; font-size: 6px; }
+  .start-overline { margin: 7px 0 5px; font-size: 6px; }
+  .start-card h2 { font-size: 30px; }
+  .start-copy { margin: 6px 0 8px; font-size: 8px; line-height: 1.25; }
+  .start-screen .play-button { min-height: 32px; }
   .controls-note { font-size: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
